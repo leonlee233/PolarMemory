@@ -165,6 +165,45 @@ export function eligibleChanges(writes) {
   return [...writes].filter(([, change]) => !change.skip && change.before !== change.after).map(([path, change]) => ({ path, expected: change.after }))
 }
 
+/**
+ * Locations searched for a bare psh command, in precedence order. Existing
+ * choices stay ahead of native installer locations so adding them cannot
+ * redirect a working command. PATH and the current project are never searched.
+ */
+export function pshSearchDirs(env = process.env, platform = process.platform) {
+  const pathApi = platform === 'win32' ? win32 : posix
+  const absolute = value => pathApi.isAbsolute(value) || platform === 'win32' && /^\\\\/.test(value)
+  const directories = []
+  const add = value => {
+    if (typeof value !== 'string' || !value || !absolute(value)) return
+    const normalized = pathApi.normalize(value)
+    if (!directories.includes(normalized)) directories.push(normalized)
+  }
+  const home = env.USERPROFILE || env.HOME
+  if (home && absolute(home)) {
+    add(pathApi.join(home, 'local', 'bin'))
+    add(pathApi.join(home, '.local', 'bin'))
+    add(pathApi.join(home, '.psh', 'bin'))
+  }
+  if (platform !== 'win32') {
+    add('/usr/local/bin')
+    add('/opt/homebrew/bin')
+    add('/opt/local/bin')
+  }
+  // Optional explicit trusted directories; OS PATH itself may include user-writable locations.
+  for (const dir of (env.PSH_TRUSTED_DIRS || '').split(pathApi.delimiter)) add(dir.trim())
+  // Native packages install here. Keep these last as fallbacks: an already
+  // working resolution must not change merely because a package was installed.
+  if (platform === 'win32') {
+    for (const base of [env.ProgramW6432, env.ProgramFiles]) {
+      if (typeof base === 'string' && absolute(base)) add(pathApi.join(base, 'PolarSkillsHub'))
+    }
+  } else {
+    add('/usr/bin')
+  }
+  return directories
+}
+
 /** Resolve only a real executable in a configured or trusted location; never search cwd. */
 export async function inspectPsh(command, env = process.env, platform = process.platform) {
   const pathApi = platform === 'win32' ? win32 : posix
@@ -182,16 +221,8 @@ export async function inspectPsh(command, env = process.env, platform = process.
     return await valid(command) ? pathApi.normalize(command) : null
   }
   if (command === '.' || command === '..') return null
-  const home = env.USERPROFILE || env.HOME
-  const directories = []
-  if (home && absolute(home)) {
-    directories.push(pathApi.join(home, 'local', 'bin'), pathApi.join(home, '.local', 'bin'), pathApi.join(home, '.psh', 'bin'))
-  }
-  if (platform !== 'win32') directories.push('/usr/local/bin', '/opt/homebrew/bin', '/opt/local/bin')
-  // Optional explicit trusted directories; OS PATH itself may include user-writable locations.
-  directories.push(...(env.PSH_TRUSTED_DIRS || '').split(pathApi.delimiter).map(d => d.trim()).filter(absolute))
   const checked = new Set()
-  for (const dir of directories) {
+  for (const dir of pshSearchDirs(env, platform)) {
     for (const suffix of extensions) {
       const full = pathApi.join(dir, command + suffix)
       if (checked.has(full)) continue

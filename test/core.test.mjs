@@ -2,9 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdir, mkdtemp, readFile, symlink, writeFile, chmod, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, posix, win32 } from 'node:path'
 import { EventEmitter } from 'node:events'
-import { buildPrompt, prompt, memoryPath, isDue, thresholds, homeDir, inspectPsh, localPath } from '../core/policy.js'
+import { buildPrompt, prompt, memoryPath, isDue, thresholds, homeDir, inspectPsh, localPath, pshSearchDirs } from '../core/policy.js'
 import { notifyPsh, serialNotifications } from '../core/psh.js'
 import { digest } from '../core/policy.js'
 
@@ -32,6 +32,27 @@ test('clean user paths, home selection and Windows rejection without filesystem 
   assert.equal(localPath('/tmp/foo', 'darwin'), '/private/tmp/foo')
 })
 
+test('bare-name discovery uses trusted installer paths only as fallbacks', () => {
+  const home = '/home/demo'
+  const explicit = '/srv/psh'
+  assert.deepEqual(pshSearchDirs({ HOME: home, PATH: '/tmp/untrusted', PSH_TRUSTED_DIRS: explicit }, 'linux'), [
+    posix.join(home, 'local', 'bin'), posix.join(home, '.local', 'bin'), posix.join(home, '.psh', 'bin'),
+    '/usr/local/bin', '/opt/homebrew/bin', '/opt/local/bin', explicit, '/usr/bin',
+  ])
+  const windowsHome = 'C:\\Users\\Demo'
+  const programFiles = 'D:\\Apps'
+  const windows = pshSearchDirs({
+    USERPROFILE: windowsHome, PATH: 'C:\\untrusted', PSH_TRUSTED_DIRS: 'E:\\Pinned',
+    ProgramW6432: 'C:\\Program Files', ProgramFiles: programFiles, 'ProgramFiles(x86)': 'D:\\Apps (x86)',
+  }, 'win32')
+  assert.deepEqual(windows, [
+    win32.join(windowsHome, 'local', 'bin'), win32.join(windowsHome, '.local', 'bin'), win32.join(windowsHome, '.psh', 'bin'),
+    'E:\\Pinned', win32.join('C:\\Program Files', 'PolarSkillsHub'), win32.join(programFiles, 'PolarSkillsHub'),
+  ])
+  assert.ok(!windows.includes('D:\\Apps (x86)') && !windows.some(dir => dir.includes('untrusted')))
+  assert.deepEqual(pshSearchDirs({ ProgramFiles: programFiles }, 'win32'), [win32.join(programFiles, 'PolarSkillsHub')])
+})
+
 test('discovery does not run scripts in an untrusted PATH or cwd', { skip: process.platform === 'win32' }, async () => {
   const root = await mkdtemp(join(tmpdir(), 'polar-discovery-'))
   try {
@@ -53,6 +74,35 @@ test('discovery does not run scripts in an untrusted PATH or cwd', { skip: proce
     assert.equal(await notifyPsh(actual, target, digest('unchanged'), { home: root, env }), false)
     await assert.rejects(readFile(logged), { code: 'ENOENT' })
     await chmod(actual, 0o644); assert.equal(await inspectPsh('psh', env), null)
+  } finally { await rm(root, { recursive: true, force: true }) }
+})
+
+test('user-managed install directory is found without executing the command', { skip: process.platform === 'win32' }, async () => {
+  const root = await mkdtemp(join(tmpdir(), 'polar-user-bin-'))
+  try {
+    const home = join(root, 'home'), bin = join(home, '.local', 'bin'), installed = join(bin, 'psh')
+    const logged = join(root, 'ran')
+    await mkdir(bin, { recursive: true })
+    const script = `#!${process.execPath}\nrequire('node:fs').writeFileSync(${JSON.stringify(logged)},'ran')\n`
+    await writeFile(installed, script, { mode: 0o755 })
+    assert.equal(await inspectPsh('psh', { HOME: home }), installed)
+    await assert.rejects(readFile(logged), { code: 'ENOENT' })
+  } finally { await rm(root, { recursive: true, force: true }) }
+})
+
+test('Windows Program Files installer is discovered after user choices', { skip: process.platform !== 'win32' }, async () => {
+  const root = await mkdtemp(join(tmpdir(), 'polar-installer-'))
+  try {
+    const programFiles = join(root, 'Program Files'), installDir = join(programFiles, 'PolarSkillsHub')
+    const installed = join(installDir, 'psh.exe')
+    await mkdir(installDir, { recursive: true })
+    await writeFile(installed, 'synthetic test executable')
+    const env = { USERPROFILE: join(root, 'home'), ProgramFiles: programFiles, PSH_TRUSTED_DIRS: '' }
+    assert.equal(await inspectPsh('psh', env, 'win32'), installed)
+    const explicit = join(root, 'pinned', 'psh.exe')
+    await mkdir(join(root, 'pinned'))
+    await writeFile(explicit, 'synthetic pinned executable')
+    assert.equal(await inspectPsh(explicit, env, 'win32'), explicit, 'an absolute command stays authoritative')
   } finally { await rm(root, { recursive: true, force: true }) }
 })
 

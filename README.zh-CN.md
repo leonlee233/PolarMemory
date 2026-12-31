@@ -54,6 +54,8 @@ pwd
 | `notifyPsh` | `false` | 检查正常结束后，将符合条件的技能变更通知 PolarSkillsHub。 |
 | `pshCommand` | `psh` | 可信的可执行文件。建议填绝对路径，不加引号或参数。 |
 
+`pshCommand` 填绝对路径时按该路径使用。填裸命令名时，只检查用户级 bin 目录、`/usr/local/bin`、`/opt/homebrew/bin`、`/opt/local/bin`、`PSH_TRUSTED_DIRS`，最后是原生安装包位置（Linux 和 macOS 的 `/usr/bin`，Windows 的 `ProgramW6432` 或 `ProgramFiles` 下的 `PolarSkillsHub`）。不会搜索 `PATH` 或当前项目。安装包位置排在最后，新装一份不会悄悄改变已有解析结果；存在多份时请直接填写绝对路径。
+
 ## 隐私与留存
 
 以下路径都相对于 `$DSH_HOME`，默认目录为 `~/.dsh`。

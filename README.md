@@ -57,6 +57,8 @@ By default, **5 completed turns or 20 tool calls** trigger a check at the end of
 | `notifyPsh` | `false` | Notify PolarSkillsHub about eligible skill edits after a successful check. |
 | `pshCommand` | `psh` | Trusted executable. Prefer an absolute path without quotes or arguments. |
 
+An absolute `pshCommand` is used as given. For a bare name, discovery checks only user-managed bin directories, `/usr/local/bin`, `/opt/homebrew/bin`, `/opt/local/bin`, `PSH_TRUSTED_DIRS`, and finally native package locations (`/usr/bin` on Linux and macOS, `PolarSkillsHub` under `ProgramW6432` or `ProgramFiles` on Windows). It never searches `PATH` or the current project. Package locations are last so installing another copy does not silently change an existing resolution; use an absolute path when several copies exist.
+
 ## Privacy
 
 Paths are relative to `$DSH_HOME`, which defaults to `~/.dsh`.
