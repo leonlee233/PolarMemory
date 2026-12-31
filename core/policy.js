@@ -2,7 +2,7 @@
 import { lstat, mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
 import { createHash, randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
-import { join, posix, resolve, win32 } from 'node:path'
+import { join, posix, win32 } from 'node:path'
 
 export const TRANSCRIPT_LIMIT = 24000
 export const DEFAULT_CONFIG = Object.freeze({ everyTurns: 5, toolCallThreshold: 20, notifyPsh: false, pshCommand: 'psh' })
@@ -12,7 +12,7 @@ export function digest(data) {
 }
 
 /** Match PSH's normalization of macOS temp directories without following links. */
-export function localPath(path, platform = process.platform, normalize = resolve) {
+export function localPath(path, platform = process.platform, normalize = platform === 'win32' ? win32.resolve : posix.resolve) {
   const full = normalize(path)
   return platform === 'darwin' ? full.replace(/^\/(var|tmp)\//, '/private/$1/') : full
 }
