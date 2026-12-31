@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { handle } from '../adapters/hooks.js'
-import { loadState } from '../adapters/store.js'
+import { loadState, scopeKey } from '../adapters/store.js'
 import { digest } from '../core/policy.js'
 
 const project = '/tmp/test-project'
@@ -184,4 +184,12 @@ test('a confirmed pass notifies PSH once per skill file that changed during it, 
   await writeFile(other, 'second')
   await handle(at('Stop', { cwd: '/tmp/other', stop_hook_active: true }), 'claude', off)
   assert.equal(calls.length, 2)
+})
+
+test('state written by the revision that stored a writes list still counts', async t => {
+  const home = await mkdtemp(join(tmpdir(), 'polar-hooks-')); t.after(() => rm(home, { recursive: true, force: true }))
+  const state = join(home, '.local/share/polar-memory'); await mkdir(state, { recursive: true })
+  const scope = { turns: 4, tools: 0, seen: 0, pending: false, request: null, writes: ['/tmp/test-project/old.md'] }
+  await writeFile(join(state, 'hook-state.json'), JSON.stringify({ version: 1, scopes: { [scopeKey('codex', base.session_id, base.cwd)]: scope } }))
+  assert.equal((await handle(at('Stop'), 'codex', { home, platform: 'linux', config: { everyTurns: 4 } })).decision, 'block')
 })

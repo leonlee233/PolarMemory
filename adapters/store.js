@@ -17,6 +17,8 @@ const isId = value => typeof value === 'string' && /^[A-Za-z0-9._-]{1,180}$/.tes
 function validate(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data) || data.version !== 1 || !data.scopes || typeof data.scopes !== 'object' || Array.isArray(data.scopes) || Object.keys(data).some(k => !['version', 'scopes'].includes(k))) throw new Error('Invalid PolarMemory state')
   for (const [key, s] of Object.entries(data.scopes)) {
+    // A previous revision stored a writes list; the snapshot replaced it.
+    if (s && typeof s === 'object' && !Array.isArray(s) && 'writes' in s) delete s.writes
     if (!/^[a-f0-9]{32}$/.test(key) || !s || typeof s !== 'object' || Array.isArray(s) || Object.keys(s).some(k => !['turns', 'tools', 'seen', 'pending', 'request', 'before'].includes(k)) || !isCount(s.turns) || s.turns > 100000 || !isCount(s.tools) || s.tools > 100000 || !isCount(s.seen) || s.seen > 10000 || typeof s.pending !== 'boolean' || (s.request !== null && typeof s.request !== 'string')) throw new Error('Invalid PolarMemory counter')
     // State written before notifications existed has no snapshot.
     const before = s.before ?? {}
