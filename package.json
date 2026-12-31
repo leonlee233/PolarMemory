@@ -1,0 +1,46 @@
+{
+  "name": "@leonlee233/polar-memory",
+  "version": "0.1.0-alpha.1",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "description": "PolarMemory for DeepSeek Harness: turn reusable lessons into local skills, with optional PolarSkillsHub notifications.",
+  "repository": "github:leonlee233/PolarMemory",
+  "scripts": {
+    "test": "node --test test/plugin.test.mjs",
+    "benchmark": "node test/benchmark.mjs"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "README.md",
+    "LICENSE",
+    "index.js",
+    "cordis.patch.yml",
+    "locale/en.json",
+    "locale/zh.json",
+    "docs/DETAIL.md",
+    "docs/DETAIL.zh.md",
+    "docs/preview.svg",
+    "icon.svg"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-llm": "^0.3.0-rc.5",
+    "@deepseek-ai/schemastery": "~3.20.1"
+  },
+  "devDependencies": {
+    "@deepseek-ai/dsh-llm": "0.3.0-rc.5",
+    "@deepseek-ai/schemastery": "3.20.1"
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.5"
+  }
+}

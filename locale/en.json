@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "PolarMemory",
+    "description": "Look for the PolarMemory notice in your main chat after 5 completed turns or 20 tool calls. Each check makes an extra model request and may write reusable lessons to local skills. The model can read recent chat excerpts saved in DSH_HOME/polar-memory. PSH is off by default. With notifyPsh on, linked edits may publish to your private Git repository; new skills are local candidates only. Check psh status. Disabling leaves skills, excerpts and independent PSH watchers in place.",
+    "detail": "docs/DETAIL.md"
+  }
+}

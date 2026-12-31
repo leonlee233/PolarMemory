@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "PolarMemory · 记忆沉淀",
+    "description": "主会话每完成 5 轮或累计调用 20 次工具，聊天中会出现「PolarMemory · 记忆检查」。检查会额外调用模型，按需把可复用经验写入本机技能。近期对话摘录保存在 DSH_HOME/polar-memory，模型可能读取。默认不通知 PSH；开启 notifyPsh 后，已绑定的修改可能立即推送到你的私库，新技能仅列为本机候选。可用 psh status 查看。停用不删除技能和摘录，也不停止独立运行的 PSH。",
+    "detail": "docs/DETAIL.zh.md"
+  }
+}

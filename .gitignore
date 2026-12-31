@@ -1,0 +1,9 @@
+node_modules/
+.DS_Store
+._*
+*.tgz
+*.log
+.env*
+.dsh/
+.psh/
+coverage/

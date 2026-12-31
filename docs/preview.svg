@@ -1,0 +1,41 @@
+<svg width="640" height="300" viewBox="0 0 640 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="p-sheet" x1="120" y1="60" x2="280" y2="230" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7AC2FF" />
+      <stop offset="1" stop-color="#4A65E8" />
+    </linearGradient>
+    <linearGradient id="p-dot" x1="180" y1="170" x2="260" y2="230" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFC46B" />
+      <stop offset="1" stop-color="#F08A3C" />
+    </linearGradient>
+    <linearGradient id="p-chat" x1="360" y1="70" x2="560" y2="230" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#67C7FE" />
+      <stop offset="1" stop-color="#4A65E8" />
+    </linearGradient>
+  </defs>
+
+  <!-- Conversation turns -->
+  <g stroke="url(#p-chat)" stroke-width="3" stroke-linecap="round">
+    <path d="M72 96H304" stroke-opacity="0.85" />
+    <path d="M120 124H304" stroke-opacity="0.6" />
+    <path d="M72 152H304" stroke-opacity="0.85" />
+    <path d="M120 180H304" stroke-opacity="0.6" />
+    <path d="M72 208H304" stroke-opacity="0.85" />
+  </g>
+
+  <!-- Sediment: memory sheet -->
+  <g transform="translate(376 66)">
+    <path d="M34 0H92L132 40V148C132 158.5 123.5 167 113 167H34C23.5 167 15 158.5 15 148V19C15 8.51 23.5 0 34 0Z" fill="url(#p-sheet)" fill-opacity="0.16" stroke="url(#p-sheet)" stroke-width="6" stroke-linejoin="round" />
+    <path d="M92 0V28C92 34.63 97.37 40 104 40H132" stroke="url(#p-sheet)" stroke-width="6" stroke-linejoin="round" />
+    <path d="M42 74C52 63 70 60.5 81 69C90 76 88 89 77.5 93.7C67 98.4 55 92.1 57.4 81.4C59.2 73.3 69.3 69 76 74" stroke="url(#p-dot)" stroke-width="6" stroke-linecap="round" />
+    <circle cx="101" cy="118" r="8.5" fill="url(#p-dot)" />
+    <path d="M40 136H104" stroke="url(#p-sheet)" stroke-width="5" stroke-linecap="round" stroke-opacity="0.55" />
+  </g>
+
+  <!-- Flow dots from conversation into memory -->
+  <g fill="url(#p-dot)">
+    <circle cx="322" cy="110" r="5" />
+    <circle cx="340" cy="152" r="5" />
+    <circle cx="322" cy="194" r="5" />
+  </g>
+</svg>

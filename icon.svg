@@ -1,0 +1,16 @@
+<svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="sediment-sheet" x1="10" y1="6" x2="26" y2="29" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7AC2FF" />
+      <stop offset="1" stop-color="#4A65E8" />
+    </linearGradient>
+    <linearGradient id="sediment-dot" x1="14" y1="21" x2="20" y2="28" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFC46B" />
+      <stop offset="1" stop-color="#F08A3C" />
+    </linearGradient>
+  </defs>
+  <path d="M11.5 7.5H20.8L26.5 13.2V26.5C26.5 28.43 24.93 30 23 30H11.5C9.57 30 8 28.43 8 26.5V11C8 9.07 9.57 7.5 11.5 7.5Z" fill="url(#sediment-sheet)" fill-opacity="0.18" stroke="url(#sediment-sheet)" stroke-width="2.2" stroke-linejoin="round" />
+  <path d="M20.8 7.5V11.7C20.8 12.53 21.47 13.2 22.3 13.2H26.5" stroke="url(#sediment-sheet)" stroke-width="2.2" stroke-linejoin="round" />
+  <path d="M14.2 21.4C15.8 19.6 18.6 19.2 20.4 20.6C21.9 21.8 21.6 24 19.9 24.8C18.2 25.6 16.2 24.5 16.6 22.7C16.9 21.3 18.6 20.6 19.7 21.4" stroke="url(#sediment-dot)" stroke-width="2" stroke-linecap="round" />
+  <circle cx="23.6" cy="26.3" r="1.6" fill="url(#sediment-dot)" />
+</svg>

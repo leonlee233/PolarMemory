@@ -1,0 +1,7 @@
+- insert:
+    - id: polar-memory
+      name: '@leonlee233/polar-memory'
+      config:
+        everyTurns: 5
+        toolCallThreshold: 20
+        notifyPsh: false
