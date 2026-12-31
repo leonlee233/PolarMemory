@@ -210,6 +210,11 @@ export async function inspectPsh(command, env = process.env, platform = process.
   if (typeof command !== 'string' || !command || !command.trim() || /[\x00\r\n]/.test(command)) return null
   const absolute = value => pathApi.isAbsolute(value) || platform === 'win32' && /^\\\\/.test(value)
   const extensions = platform === 'win32' ? ['', '.exe', '.cmd', '.bat'] : ['']
+  // Match PSH's macOS path normalization for /tmp and /var. The final file is
+  // still checked without following links, so a symlinked executable is refused.
+  const returned = file => platform === 'darwin'
+    ? localPath(pathApi.normalize(file), platform, posix.resolve)
+    : pathApi.normalize(file)
   const valid = async file => {
     try {
       const st = await lstat(file)
@@ -218,7 +223,7 @@ export async function inspectPsh(command, env = process.env, platform = process.
   }
   if (command.includes('/') || command.includes('\\')) {
     if (!absolute(command)) return null
-    return await valid(command) ? pathApi.normalize(command) : null
+    return await valid(command) ? returned(command) : null
   }
   if (command === '.' || command === '..') return null
   const checked = new Set()
@@ -227,7 +232,7 @@ export async function inspectPsh(command, env = process.env, platform = process.
       const full = pathApi.join(dir, command + suffix)
       if (checked.has(full)) continue
       checked.add(full)
-      if (await valid(full)) return full
+      if (await valid(full)) return returned(full)
     }
   }
   return null

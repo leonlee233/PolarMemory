@@ -29,6 +29,9 @@ const plugin = await import('../index.js')
 
 const logger = { warn() {}, info() {} }
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
+// This fixture is an executable POSIX shebang script. Windows package
+// discovery is covered in core tests; a Windows notifier launch is not.
+const shellFixtureSkip = process.platform === 'win32' ? 'POSIX shell fixture' : false
 
 /** Build a fake Cordis context + agent over array-backed session events. */
 function harness({ events = [], sessionId = 'session-test', origin } = {}) {
@@ -324,7 +327,7 @@ test('PSH is opt-in; disabled checks do not observe file tools', async () => {
   h.end()
 })
 
-test('notify once per final write only after completion, including a committed patch', async () => {
+test('notify once per final write only after completion, including a committed patch', { skip: shellFixtureSkip }, async () => {
   const { command, calls } = await recorder()
   const h = await startCheck(command)
   assert.match(h.followups[0].source.summary, /PSH 通知已开启/)
@@ -348,7 +351,7 @@ test('notify once per final write only after completion, including a committed p
   assert.deepEqual(h.warnings, [])
 })
 
-test('exclude failed, partial, unrelated, reverted, stale, remote and nested results', async () => {
+test('exclude failed, partial, unrelated, reverted, stale, remote and nested results', { skip: shellFixtureSkip }, async () => {
   const { command, calls } = await recorder()
   const h = await startCheck(command)
   async function change(name) {
@@ -388,7 +391,7 @@ test('exclude failed, partial, unrelated, reverted, stale, remote and nested res
   assert.deepEqual(await calls(), [await realpath(last.path)])
 })
 
-test('abort, agent disposal and user steering cancel collection', async () => {
+test('abort, agent disposal and user steering cancel collection', { skip: shellFixtureSkip }, async () => {
   const { command, calls } = await recorder()
   const path = join(skills, 'cancel.md')
   await writeFile(path, 'new')

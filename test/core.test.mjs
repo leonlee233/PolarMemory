@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, symlink, writeFile, chmod, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, realpath, symlink, writeFile, chmod, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, posix, win32 } from 'node:path'
 import { EventEmitter } from 'node:events'
@@ -62,10 +62,10 @@ test('discovery does not run scripts in an untrusted PATH or cwd', { skip: proce
     const script = `#!${process.execPath}\nrequire('node:fs').writeFileSync(${JSON.stringify(logged)},'ran')\n`
     await writeFile(fake, script, { mode: 0o755 }); await writeFile(actual, script, { mode: 0o755 })
     const env = { PATH: untrusted, PSH_TRUSTED_DIRS: bin }
-    assert.equal(await inspectPsh('psh', env), actual); assert.equal(await inspectPsh('../../psh', env), null)
+    assert.equal(await inspectPsh('psh', env), await realpath(actual)); assert.equal(await inspectPsh('../../psh', env), null)
     assert.equal(await inspectPsh('./psh', env), null); assert.equal(await inspectPsh('nonexistent', env), null)
-    assert.equal(await inspectPsh(fake), fake, 'explicit absolute executable is allowed')
-    assert.equal(await inspectPsh(actual, env), actual)
+    assert.equal(await inspectPsh(fake), await realpath(fake), 'explicit absolute executable is allowed')
+    assert.equal(await inspectPsh(actual, env), await realpath(actual))
     await assert.rejects(readFile(logged), { code: 'ENOENT' })
     const data = join(root, 'skills'); await mkdir(data)
     const link = join(data, 'link.md'), target = join(root, 'target.md')
@@ -85,8 +85,18 @@ test('user-managed install directory is found without executing the command', { 
     await mkdir(bin, { recursive: true })
     const script = `#!${process.execPath}\nrequire('node:fs').writeFileSync(${JSON.stringify(logged)},'ran')\n`
     await writeFile(installed, script, { mode: 0o755 })
-    assert.equal(await inspectPsh('psh', { HOME: home }), installed)
+    assert.equal(await inspectPsh('psh', { HOME: home }), await realpath(installed))
     await assert.rejects(readFile(logged), { code: 'ENOENT' })
+  } finally { await rm(root, { recursive: true, force: true }) }
+})
+
+test('macOS temp symlink resolves to a stable executable path', { skip: process.platform !== 'darwin' }, async () => {
+  const root = await mkdtemp('/tmp/polar-link-')
+  try {
+    const installed = join(root, 'psh')
+    await writeFile(installed, '#!/bin/sh\nexit 0\n', { mode: 0o755 })
+    assert.notEqual(await realpath(installed), installed, 'expected /tmp to be a symlink on macOS')
+    assert.equal(await inspectPsh(installed), await realpath(installed))
   } finally { await rm(root, { recursive: true, force: true }) }
 })
 

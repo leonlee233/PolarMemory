@@ -134,7 +134,9 @@ test('a late Stop after the memory pass and an interrupted independent prompt do
   assert.equal((await handle(at('Stop'), 'codex', o)).decision, 'block')
   const entry = fileURLToPath(new URL('../adapters/hooks.js', import.meta.url))
   const call = (name, extra = {}) => spawnSync(process.execPath, [entry, 'codex'], {
-    input: JSON.stringify({ ...base, ...extra, hook_event_name: name }), encoding: 'utf8', env: { HOME: home, PATH: process.env.PATH },
+    input: JSON.stringify({ ...base, ...extra, hook_event_name: name }), encoding: 'utf8',
+    // The CLI reads USERPROFILE on Windows; never fall back to the real profile.
+    env: { HOME: home, USERPROFILE: home, PATH: process.env.PATH },
   })
   assert.equal(call('Stop', { stop_hook_active: true }).stdout, '')
   const after = JSON.parse(await readFile(join(home, '.local/share/polar-memory/hook-state.json'), 'utf8'))
