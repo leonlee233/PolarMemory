@@ -7,7 +7,7 @@
   "description": "PolarMemory for DeepSeek Harness: turn reusable lessons into local skills, with optional PolarSkillsHub notifications.",
   "repository": "github:leonlee233/PolarMemory",
   "scripts": {
-    "test": "node --test test/plugin.test.mjs",
+    "test": "node --test test/plugin.test.mjs test/core.test.mjs test/hooks.test.mjs test/manifests.test.mjs",
     "benchmark": "node test/benchmark.mjs"
   },
   "exports": {
@@ -20,6 +20,18 @@
     "README.zh-CN.md",
     "LICENSE",
     "index.js",
+    "adapters/hooks.js",
+    "adapters/store.js",
+    "core/policy.js",
+    "core/psh.js",
+    "hooks/codex.json",
+    "hooks/claude.json",
+    ".codex-plugin/plugin.json",
+    ".claude-plugin/plugin.json",
+    ".claude-plugin/marketplace.json",
+    ".agents/skills/polar-memory/SKILL.md",
+    "docs/roadmap.md",
+    "docs/install-hooks.md",
     "cordis.patch.yml",
     "locale/en.json",
     "locale/zh.json",

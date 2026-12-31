@@ -1,0 +1,18 @@
+{
+  "name": "polar-memory",
+  "owner": {
+    "name": "PolarMemory contributors",
+    "url": "https://github.com/leonlee233/PolarMemory"
+  },
+  "description": "Install the reviewed PolarMemory plugin from this checkout.",
+  "plugins": [
+    {
+      "name": "polar-memory",
+      "source": "./",
+      "version": "0.1.0-alpha.1",
+      "description": "Turn reusable experience into editable local skills, with opt-in PolarSkillsHub notifications.",
+      "license": "MIT",
+      "keywords": ["memory", "skills", "polarskillhub"]
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "name": "polar-memory",
+  "version": "0.1.0-alpha.1",
+  "description": "Turn reusable experience into editable local skills, with opt-in sync notifications for PolarSkillsHub.",
+  "author": {
+    "name": "PolarMemory contributors",
+    "url": "https://github.com/leonlee233/PolarMemory"
+  },
+  "homepage": "https://github.com/leonlee233/PolarMemory",
+  "repository": "https://github.com/leonlee233/PolarMemory",
+  "license": "MIT",
+  "keywords": ["memory", "skills", "polarskillshub"],
+  "skills": "./.agents/skills/",
+  "hooks": "./hooks/codex.json",
+  "interface": {
+    "displayName": "PolarMemory",
+    "shortDescription": "Keep reusable experience in editable Markdown skills.",
+    "longDescription": "On completed turns, optionally ask the current agent to keep reusable lessons as local Markdown skills. Saving a memory is a decision, not task completion. Explicitly review and trust the bundled hooks. PSH sync is opt-in and off by default.",
+    "developerName": "PolarMemory contributors",
+    "category": "Productivity",
+    "capabilities": [],
+    "websiteURL": "https://github.com/leonlee233/PolarMemory",
+    "defaultPrompt": [
+      "Use polar-memory to check how local skill recall and memory checks work."
+    ]
+  }
+}

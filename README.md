@@ -68,6 +68,14 @@ Paths are relative to `$DSH_HOME`, which defaults to `~/.dsh`.
 
 The prompt asks the agent to omit secrets. **It does not redact the excerpt.** Disable the plugin before sensitive work if you don’t want a local copy. Disabling it leaves existing excerpts and skills in place.
 
+## Experimental Codex and Claude hooks
+
+The adapters share the DSH judgment prompt and can request a memory pass when observed turn or tool thresholds are reached. Number of tool events is not a guarantee of the underlying operation’s success. Hook-only checks read the conversation already visible to the current session and do not export another transcript copy. Their local state contains bounded counters, hashed session scope and the active turn identifier, not conversation text or skill content. It uses the user’s local data directory independently of plug-in cache location.
+
+**This integration is not yet a verified end-to-end memory writer or PSH notifier.** The actual host must continue the requested pass, respect permissions, and finish normally; synthetic Stop inputs, native plugin parsing, and real model checks are different evidence. In particular, the hook adapter does not infer edited skill paths from patch text, shell commands, external writers or conversation diffs, and does not automatically notify PSH. Explicit review and saving remain necessary. See the [roadmap](docs/roadmap.md), [hook setup and limits](docs/install-hooks.md), and [existing verified DSH setup](docs/psh-integration.md).
+
+Experimental behavior: repeated or unrelated Stop events are not turned into extra memory passes. A re-entered same-turn Stop can clear a pending window. A new prompt arriving while that window is unresolved is not allowed to open a second overlapping count; after the host ends it, a later prompt starts a new window. Invalid state fails without resetting counters or overwriting the state. Concurrent invocations wait briefly for a local lock, then refuse if ownership cannot be established. Clients can cap continued Stop hooks, so a blocked check may be cut off. Do not install an experimental hook in a real profile before reviewing its trust and test results.
+
 ## Optional sync with PolarSkillsHub
 
 [PolarSkillsHub (PSH)](https://github.com/leonlee233/PolarSkillsHub) can sync selected skills through **your own private Git repository**. PolarMemory passes the changed skill’s path to `psh notify`, not the conversation excerpt.

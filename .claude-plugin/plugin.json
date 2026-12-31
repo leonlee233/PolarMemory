@@ -1,0 +1,16 @@
+{
+  "name": "polar-memory",
+  "displayName": "PolarMemory",
+  "version": "0.1.0-alpha.1",
+  "description": "Turn reusable experience into editable local skills, with opt-in PolarSkillsHub notifications.",
+  "author": {
+    "name": "PolarMemory contributors",
+    "url": "https://github.com/leonlee233/PolarMemory"
+  },
+  "homepage": "https://github.com/leonlee233/PolarMemory",
+  "repository": "https://github.com/leonlee233/PolarMemory",
+  "license": "MIT",
+  "keywords": ["memory", "skills", "polarskillshub"],
+  "skills": ["./.agents/skills/"],
+  "hooks": "./hooks/claude.json"
+}

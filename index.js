@@ -15,11 +15,9 @@
  * it.
  */
 
-import { lstat, mkdir, readFile, realpath, rename, unlink, writeFile } from 'node:fs/promises'
-import { createHash, randomUUID } from 'node:crypto'
-import { spawn } from 'node:child_process'
-import { isAbsolute, join, relative, resolve, sep } from 'node:path'
-import { homedir } from 'node:os'
+import { join } from 'node:path'
+import { homeDir, prompt, exportTranscript, recordToolChange, eligibleChanges, digest } from './core/policy.js'
+import { notifyPsh as sendPsh, serialNotifications } from './core/psh.js'
 import Schema from '@deepseek-ai/schemastery'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 
@@ -64,118 +62,8 @@ const PROMPT = `[PolarMemory] 到了第 {{turn}} 轮（{{trigger}}）。请判�
 - \`description\` 是未来命中该记忆的检索线索，写清楚「什么情境下适用」。
 - 记忆文件要短，像给未来自己的便笺，不要写成聊天记录。`
 
-const TRANSCRIPT_LIMIT = 24000
 
-function homeDir() {
-  return process.env.DSH_HOME || join(homedir(), '.dsh')
-}
 
-function contentText(message) {
-  const blocks = message?.content ?? []
-  return blocks.map(block => (block.type === 'text' ? block.text : '')).join('').trim()
-}
-
-/** Export the human dialogue as compact Markdown; routine machinery is skipped. */
-function transcriptOf(events) {
-  const lines = []
-  let size = 0
-  for (let i = events.length - 1; i >= 0 && size <= TRANSCRIPT_LIMIT; i--) {
-    const event = events[i]
-    let line
-    if (event.type === 'user/message' && event.data.source?.kind === 'user') {
-      const text = contentText(event.data)
-      if (text) line = `## 用户\n\n${text}`
-    } else if (event.type === 'assistant/message') {
-      const text = contentText(event.data.message)
-      if (text) line = `## 助手\n\n${text}`
-    }
-    if (line) {
-      size += line.length + (lines.length ? 2 : 0)
-      lines.push(line.slice(-TRANSCRIPT_LIMIT - 1))
-    }
-  }
-  const body = lines.reverse().join('\n\n')
-  return body.length > TRANSCRIPT_LIMIT ? `…（前文已截断）\n\n${body.slice(-TRANSCRIPT_LIMIT)}` : body
-}
-
-// Replace the old excerpt atomically; never follow an existing file symlink.
-async function exportTranscript(id, events) {
-  if (!id || /[\\/\0]/.test(id)) throw new Error('Invalid session ID')
-  const dir = join(homeDir(), name)
-  await mkdir(dir, { recursive: true, mode: 0o700 })
-  if (!(await lstat(dir)).isDirectory()) throw new Error('Invalid excerpt directory')
-  const path = join(dir, `${id}.md`)
-  const temp = join(dir, `.${randomUUID()}.tmp`)
-  await writeFile(temp, transcriptOf(events), { flag: 'wx', mode: 0o600 })
-  try {
-    await rename(temp, path)
-    return path
-  } catch (error) {
-    await unlink(temp).catch(() => {})
-    throw error
-  }
-}
-
-// Match PSH's normalization of macOS temp directories without following links.
-function localPath(path) {
-  const full = resolve(path)
-  return process.platform === 'darwin' ? full.replace(/^\/(var|tmp)\//, '/private/$1/') : full
-}
-
-function digest(data) {
-  return data === null ? null : createHash('sha256').update(data).digest('hex')
-}
-
-// Observe committed file-tool values, never display diffs, command text or a
-// directory snapshot: another session may be editing a different linked skill.
-function recordWrite(writes, change) {
-  const { path, before, after } = change ?? {}
-  if (typeof path !== 'string' || !isAbsolute(path) || typeof after !== 'string' ||
-      (before !== null && typeof before !== 'string')) return
-  const target = localPath(path)
-  const rel = relative(localPath(join(homeDir(), 'skills')), target).split(sep).join('/')
-  const match = /^([a-z0-9]+(?:-[a-z0-9]+)*)(?:\.md|\/SKILL\.md)$/.exec(rel)
-  if (!match || match[1].length > 64) return
-  const previous = writes.get(target)
-  const start = digest(before)
-  // A gap in the chain means another writer intervened. Skip this path.
-  if (previous && previous.after !== start) previous.skip = true
-  if (previous) previous.after = digest(after)
-  else writes.set(target, { before: start, after: digest(after) })
-}
-
-function recordResult(writes, exec, result) {
-  if (result?.isError !== false || exec.host !== undefined || exec.parent !== undefined || exec.signal?.aborted) return
-  const value = result.value
-  if (exec.name === 'edit' || exec.name === 'write') return recordWrite(writes, value)
-  if (exec.name !== 'apply_patch' || value?.phase !== 'commit' || value.cancelled !== false ||
-      !Array.isArray(value.operations) || value.operations.some(op => op?.status !== 'completed')) return
-  for (const op of value.operations) {
-    if ((op.kind === 'update' || op.kind === 'add') && Array.isArray(op.changes)) {
-      for (const change of op.changes) recordWrite(writes, change)
-    }
-  }
-}
-
-async function notifyPsh(command, path, expected) {
-  if (await realpath(path) !== path || !(await lstat(path)).isFile() || digest(await readFile(path)) !== expected) return
-  const env = { ...process.env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'Never',
-    SSH_ASKPASS_REQUIRE: 'never', PSH_NOTIFY_SHA256: expected }
-  delete env.GIT_ASKPASS
-  delete env.SSH_ASKPASS
-  await new Promise((done, fail) => {
-    const child = spawn(command, ['notify', path], { stdio: 'ignore', env, windowsHide: true })
-    // A spawn failure emits close but not exit. Clear the timer in both cases.
-    const timeout = setTimeout(() => child.kill(), 120000)
-    timeout.unref()
-    child.once('error', fail)
-    child.once('close', code => {
-      clearTimeout(timeout)
-      if (code === 0) done()
-      else fail(new Error('PSH notify failed'))
-    })
-  })
-}
 
 function completedTurns(events) {
   let count = 0
@@ -243,22 +131,14 @@ export function apply(ctx, config = {}) {
   const toolCallThreshold = config.toolCallThreshold ?? 20
   const notifyEnabled = config.notifyPsh === true
   const pshCommand = config.pshCommand ?? 'psh'
-  // A queued check sits in the inbox, not yet a durable event, so the durable
-  // scan alone would queue a second one if another event fires first. Track
-  // the exact pending message id per session.
-  const pending = new Map()
-  const inFlight = new Set()
-  const checks = new Map()
-  // PSH holds a checkout-wide lock; serialize notifications across sessions.
-  let notifications = Promise.resolve()
-  function enqueue(check) {
-    for (const [path, change] of check.writes) {
-      if (change.skip || change.before === change.after) continue
-      notifications = notifications.then(() => notifyPsh(pshCommand, path, change.after)).catch(error => {
-        const hint = error?.code === 'ENOENT' ? 'check pshCommand and the skill path' : 'check psh status and retry notify'
-        ctx.logger?.warn?.(`PolarMemory: PSH notification failed; ${hint}. Local memory was not rolled back.`)
-      })
-    }
+  let checkId = 0
+  const receipts = new WeakSet()
+  const pending = new Map(), inFlight = new Set(), checks = new Map()
+  const pshHome = homeDir()
+  const enqueue = serialNotifications({ logger: ctx.logger, command: pshCommand, warn: true,
+    notify: (command, path, expected) => sendPsh(command, path, expected, { home: pshHome, env: { ...process.env, DSH_HOME: pshHome } }) })
+  function notifyCheck(check) {
+        for (const { path, expected } of eligibleChanges(check.writes)) void enqueue(path, expected)
   }
 
   async function queueCheck(session) {
@@ -277,7 +157,7 @@ export function apply(ctx, config = {}) {
     const turns = completedTurns(events)
     let transcriptNote
     try {
-      const transcript = await exportTranscript(session.id, events)
+      const transcript = await exportTranscript(pshHome, session.id, events)
       transcriptNote = `仅在上下文不足时读取近期对话摘录 \`${transcript}\`，无需重复读取完整历史。`
     } catch {
       ctx.logger?.warn?.('PolarMemory: could not export local excerpt; using available context only.')
@@ -287,18 +167,8 @@ export function apply(ctx, config = {}) {
     if (ctx.agents.get(session.id) !== agent) return
     if (hasQueuedOrRun(session, pending.get(session.id))) return
 
-    const reasons = []
-    if (byTurns) reasons.push(`每 ${everyTurns} 轮检查一次`)
-    if (byTools) reasons.push(`累计工具调用 ${activity.toolCalls} 次（阈值 ${toolCallThreshold}）`)
-    const trigger = reasons.join('；')
-    const text = PROMPT
-      .replace('{{turn}}', String(turns))
-      .replace('{{trigger}}', trigger)
-      .replace('{{skills}}', () => join(homeDir(), 'skills'))
-      .replace('{{transcriptNote}}', () => transcriptNote)
-      .replace('{{pshNote}}', notifyEnabled
-        ? '\n\n若需写入，请直接使用本机 write、edit 或 apply_patch。插件会在检查完成后通知 PSH，已绑定项可能推送到私库；不要自行调用 PSH，也不要声称已同步。'
-        : '')
+    const trigger = byTurns && byTools ? `每 ${everyTurns} 轮检查一次；累计工具调用 ${activity.toolCalls} 次（阈值 ${toolCallThreshold}）` : byTurns ? `每 ${everyTurns} 轮检查一次` : `累计工具调用 ${activity.toolCalls} 次（阈值 ${toolCallThreshold}）`
+    const text = prompt({ turn: turns, trigger, skills: join(pshHome, 'skills'), transcriptNote, notifyPsh: notifyEnabled })
     const message = createUserMessage({
       content: [{ type: 'text', text }],
       // `notice` form: the Chat row shows `summary` without expanding, and the
@@ -306,7 +176,7 @@ export function apply(ctx, config = {}) {
       source: { kind: SOURCE_KIND, form: 'notice', summary: `PolarMemory · 记忆检查开始（第 ${turns} 轮 · ${trigger}）${notifyEnabled ? ' · PSH 通知已开启' : ''}` },
     })
     pending.set(session.id, message.id)
-    if (notifyEnabled) checks.set(session.id, { agent, id: message.id, accepted: false, writes: new Map() })
+    if (notifyEnabled) checks.set(session.id, { agent, id: message.id, accepted: false, writes: new Map(), checkId: ++checkId, accepting: false })
     try {
       await agent.followup(message)
     } catch (error) {
@@ -325,22 +195,24 @@ export function apply(ctx, config = {}) {
   ctx.on('session/event', (session, event) => {
     const check = checks.get(session.id)
     if (event.type === 'user/message') {
+      if (check?.accepted) { check.accepting = true }
       if (pending.get(session.id) === event.data.id) pending.delete(session.id)
-      if (check && check.id === event.data.id && isCheck(event)) check.accepted = true
+      if (check && check.id === event.data.id && isCheck(event)) { check.accepted = true; receipts.add(event.data) }
       // DSH appends runtime context as a user/message on each model step.
-      else if (check && event.data.source?.kind !== 'runtime-context') checks.delete(session.id)
+      else if (check && !receipts.has(event.data) && event.data.source?.kind !== 'runtime-context') checks.delete(session.id)
       return
     }
     if (event.type !== 'turn/end') return
+    if (check?.accepted) check.accepting = false
     if (check?.accepted) checks.delete(session.id)
     if (event.data.reason.kind !== 'completed') return
-    if (check?.accepted && ctx.agents.get(session.id) === check.agent) enqueue(check)
+    if (check?.accepted && ctx.agents.get(session.id) === check.agent) notifyCheck(check)
     schedule(session)
   })
 
   if (notifyEnabled) ctx.on('tools/result', (exec, result) => {
     const check = checks.get(exec.agent?.id)
-    if (check?.accepted && check.agent === exec.agent) recordResult(check.writes, exec, result)
+    if (check?.accepted && check.agent === exec.agent) { recordToolChange(check.writes, { ...exec, checkId: check.checkId }, result, pshHome, { accepting: check.accepting }) }
   })
 
   ctx.on('agent/disposed', ({ agent }) => {
