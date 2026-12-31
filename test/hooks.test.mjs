@@ -193,3 +193,21 @@ test('state written by the revision that stored a writes list still counts', asy
   await writeFile(join(state, 'hook-state.json'), JSON.stringify({ version: 1, scopes: { [scopeKey('codex', base.session_id, base.cwd)]: scope } }))
   assert.equal((await handle(at('Stop'), 'codex', { home, platform: 'linux', config: { everyTurns: 4 } })).decision, 'block')
 })
+
+test('the entry reads thresholds and notification settings from the state directory', async t => {
+  const home = await mkdtemp(join(tmpdir(), 'polar-hooks-')); t.after(() => rm(home, { recursive: true, force: true }))
+  const state = join(home, '.local/share/polar-memory'); await mkdir(state, { recursive: true })
+  const entry = fileURLToPath(new URL('../adapters/hooks.js', import.meta.url))
+  const call = () => spawnSync(process.execPath, [entry, 'codex'], {
+    input: JSON.stringify({ ...base, hook_event_name: 'Stop' }), encoding: 'utf8',
+    env: { HOME: home, USERPROFILE: home, PATH: process.env.PATH },
+  })
+  const send = () => spawnSync(process.execPath, [entry, 'codex'], {
+    input: JSON.stringify({ ...base, hook_event_name: 'UserPromptSubmit' }), encoding: 'utf8',
+    env: { HOME: home, USERPROFILE: home, PATH: process.env.PATH },
+  })
+  await writeFile(join(state, 'config.json'), '{')
+  send(); assert.equal(call().stdout, '', 'an unreadable config keeps the defaults')
+  await writeFile(join(state, 'config.json'), JSON.stringify({ everyTurns: 1, notifyPsh: true, pshCommand: '/trusted/psh' }))
+  send(); assert.equal(JSON.parse(call().stdout).decision, 'block')
+})

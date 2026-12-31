@@ -41,6 +41,16 @@ async function notifyWritten(notify, command, path, expected, options) {
   try { await notify(command, path, expected, { ...options, detached: true }) }
   catch (error) { log('PSH notification failed', error) }
 }
+/** Hook processes do not inherit the client's environment, so settings live in a file. */
+async function readConfig(stateHome) {
+  try {
+    const file = join(stateHome, 'config.json')
+    const info = await lstat(file)
+    if (!info.isFile() || info.size > 4096) return {}
+    const config = JSON.parse(await readFile(file, 'utf8'))
+    return config && typeof config === 'object' && !Array.isArray(config) ? config : {}
+  } catch { return {} }
+}
 const dispatch = event => {
   const name = event?.hook_event_name ?? event?.hookEventName
   if (Object.hasOwn({Stop:'Stop', UserPromptSubmit:'Prompt', PostToolUse:'Tool', SessionStart:'Lifecycle', SessionEnd:'Lifecycle'}, name)) {
@@ -154,8 +164,8 @@ async function main() {
     event = JSON.parse(Buffer.concat(chunks).toString('utf8'))
   } catch { log('Invalid hook input'); process.exitCode = 2; return }
   try {
-    const config = { notifyPsh: process.env.POLAR_MEMORY_NOTIFY_PSH === '1', pshCommand: process.env.POLAR_MEMORY_PSH_COMMAND || 'psh' }
     const home = resolve((process.platform === 'win32' ? process.env.USERPROFILE : process.env.HOME) ?? homedir())
+    const config = await readConfig(join(home, '.local', 'share', 'polar-memory'))
     const result = await handle(event, host, {home, platform: process.platform, config})
     // For events that only collect counts, silence avoids an unintended chain of passes.
     if (result) process.stdout.write(JSON.stringify(result) + '\n')
