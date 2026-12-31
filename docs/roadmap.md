@@ -36,7 +36,8 @@ This is an implementation checklist, not a claim of production availability. **D
 - [x] Discover bare-name PSH from user-managed bin directories, known macOS/Linux locations, `PSH_TRUSTED_DIRS`, and native package locations (`/usr/bin`; `PolarSkillsHub` under Windows Program Files), with explicit absolute commands authoritative and installer locations last. Tests cover precedence and Windows installer layouts without executing the resolved command; [three-OS CI](https://github.com/leonlee233/PolarMemory/actions/runs/52918539751) passes.
 - [ ] Validate notification against actual signed installers on clean systems, and confirm a working watcher keeps its executable when a second installation appears.
 - [ ] Validate macOS/Windows signing and installers with publisher identities, then promote a verified draft with explicit approval. Homebrew/WinGet require their own submissions.
-- [ ] Validate Claude Code native hook/plugin loading and the shared policy on a supported host. Wrapper/configuration syntax and simulated events are not native execution proof.
+- [x] With Claude Code 2.1.351, verify the isolated installation's native strict manifest/component validation, installed skill and hook bytes, and the component inventory (one skill and the four hook events). The catalog is local; this neither dispatches hooks nor validates a model-driven memory pass.
+- [ ] Validate Claude Code native hook dispatch and the shared policy on a supported host. The isolated client's installation/component recognition and simulated event tests are not native execution proof.
 
 ## Useful local commands
 

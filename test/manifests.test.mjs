@@ -92,8 +92,18 @@ test('Claude Code validates and installs isolated plugin with exec-form hooks', 
       mkdirSync(dirname(catalogPath), { recursive: true })
       writeFileSync(catalogPath, JSON.stringify({ name: 'polar-local', owner: { name: 'PolarMemory contributors' },
         plugins: [{ name: claude.name, source: './plugins/polar-memory', description: claude.description }] }))
-      const check = spawnSync('claude', ['plugin', 'validate', '--strict', plugin], { env: sandbox.env, encoding: 'utf8' })
-      assert.equal(check.status, 0, check.stderr)
+      const strict = spawnSync('claude', ['plugin', 'validate', '--strict', '--json', plugin], { env: sandbox.env, encoding: 'utf8' })
+      assert.equal(strict.status, 0, strict.stderr)
+      const sourceValidation = JSON.parse(strict.stdout)
+      assert.equal(sourceValidation.success, true)
+      assert.equal(sourceValidation.manifest.type, 'marketplace')
+      const validated = jsonAt(plugin, 'hooks/claude.json').hooks
+      assert.deepEqual(sourceValidation.provides.skills, ['polar-memory:polar-memory'])
+      assert.deepEqual(sourceValidation.provides.hooks.map(({ event, type, command, args }) => ({ event, type, command, args })),
+        events.map(event => {
+          const { type, command, args } = validated[event][0].hooks[0]
+          return { event, type, command, args }
+        }))
       const run = args => {
         const moved = spawnSync('claude', args, { env: sandbox.env, encoding: 'utf8', cwd: sandbox.dir })
         assert.equal(moved.status, 0, moved.stderr)
@@ -108,9 +118,21 @@ test('Claude Code validates and installs isolated plugin with exec-form hooks', 
       assert.equal(record.enabled, true)
       assert.ok(exists(record.installPath), record.installPath)
       assert.ok(record.installPath.startsWith(sandbox.dir), record.installPath)
+      assert.equal(record.scope, 'user')
       assert.deepEqual(jsonAt(record.installPath, '.claude-plugin/plugin.json'), claude)
       assert.equal(readFileSync(join(record.installPath, 'hooks/claude.json'), 'utf8'), readFileSync(join(root, 'hooks/claude.json'), 'utf8'))
       assert.ok(exists(join(record.installPath, 'adapters/hooks.js')), 'installed hook entry')
+      assert.equal(readFileSync(join(record.installPath, 'adapters/hooks.js'), 'utf8'), readFileSync(join(root, 'adapters/hooks.js'), 'utf8'))
+      assert.equal(readFileSync(join(record.installPath, '.agents/skills/polar-memory/SKILL.md'), 'utf8'),
+        readFileSync(join(root, '.agents/skills/polar-memory/SKILL.md'), 'utf8'), 'installed skill entry')
+      const details = spawnSync('claude', ['plugin', 'details', record.id], { env: sandbox.env, encoding: 'utf8' })
+      assert.equal(details.status, 0, details.stderr)
+      assert.match(details.stdout, /Skills \(1\)\s+polar-memory\b/)
+      assert.match(details.stdout, /Hooks \(4\)\s+SessionStart, UserPromptSubmit, PostToolUse, Stop\b/)
+      assert.match(details.stdout, /MCP servers \(0\)/)
+      const cacheValidation = spawnSync('claude', ['plugin', 'validate', '--strict', '--json', record.installPath], { env: sandbox.env, encoding: 'utf8' })
+      assert.equal(cacheValidation.status, 0, cacheValidation.stderr)
+      assert.equal(JSON.parse(cacheValidation.stdout).success, true)
       console.log('Claude isolated catalog, strict validation and installation: PASS')
     } finally { rmSync(sandbox.dir, { recursive: true, force: true }) }
   })
