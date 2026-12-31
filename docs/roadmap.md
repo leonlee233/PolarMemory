@@ -20,7 +20,8 @@ This is an implementation checklist, not a claim of production availability. **D
 
 ## P1 — Cross-device, remembered experience
 
-- [ ] Implement and verify Linux systemd user-service control while preserving macOS service behavior. The current experimental adapter draft is **not accepted** and is not part of the verified release. AMD has a running user manager; login persistence additionally requires a deliberate linger decision.
+- [x] Implement Linux source preview of systemd user-service control (`start`, `stop`, `status`), preserving macOS service behavior. Go regression, safe-dry-run and unit/state parsing checks pass. The AMD tool `systemd-analyze` found invalid `$` quoting in an earlier generated unit. PSH now follows systemd's literal `$`/`%` rules, refuses unsafe executable-path characters, and passes the native verifier for spaces, backslashes, and quoting of library paths (see its Linux unit test).
+- [ ] Confirm real user-manager enrollment, restart-based recovery and executable move/stop lifecycle on a clean Linux machine. The preview alone is not proof of a running service; AMD login persistence additionally requires a deliberate linger decision.
 - [x] Portable Linux x86-64 PSH completed real Codex discovery and macOS → Linux → macOS two-way skill round trip in isolated homes. A second synthetic cross-harness conflict test observed PSH refusing overwrite with both edits intact. These are separate from memory-plugin Hooks.
 - [ ] Exercise Linux login watchers and two-way **memory writes** end to end with safe, disposable local Git repositories; preserve independent edits and conflicts without silent overwrite.
 - [ ] Review the AMD private-library connection and choose the shared skills. Connect and enable automatic tracking only after explicit consent. Do not infer consent from a completed software test.
