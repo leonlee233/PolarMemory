@@ -4,7 +4,7 @@
 <p align="center"><strong>Turn a preference you keep repeating into a Markdown skill you can edit.</strong></p>
 <p align="center">
   <a href="package.json"><img alt="Alpha" src="https://img.shields.io/badge/status-alpha-5269ba"></a>
-  <a href="package.json"><img alt="DeepSeek Harness target: 0.3.0-rc.5" src="https://img.shields.io/badge/DSH-0.3.0--rc.5-236592"></a>
+  <a href="package.json"><img alt="DeepSeek Harness targets: 0.3.0-rc.5 and 0.4.0-rc.2" src="https://img.shields.io/badge/DSH-0.3.0--rc.5%20%7C%200.4.0--rc.2-236592"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-238576"></a>
 </p>
 <p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="#quick-start">Quick start</a> · <a href="#settings">Settings</a> · <a href="#privacy">Privacy</a> · <a href="docs/psh-integration.md">Two-device guide</a> · <a href="#development">Development</a></p>
@@ -30,7 +30,7 @@ If you later ask for next steps, the agent can add one line to the same file. Yo
 
 ## Quick start
 
-This alpha installs from a local checkout. Target: **DSH `0.3.0-rc.5`**. Use Git, Node.js 22+ and npm. The check prompt and settings descriptions are currently in Chinese. [中文安装步骤](README.zh-CN.md#快速开始)
+This alpha installs from a local checkout. Targets: **DSH `0.3.0-rc.5` and `0.4.0-rc.2`**. Use Git, Node.js 22+ and npm. The check prompt and settings descriptions are currently in Chinese. [中文安装步骤](README.zh-CN.md#快速开始)
 
 ```sh
 git clone https://github.com/leonlee233/PolarMemory.git

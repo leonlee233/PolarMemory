@@ -3,7 +3,7 @@
 <p align="center"><strong>把反复交代的偏好，写成一份你能直接修改的 Markdown 技能。</strong></p>
 <p align="center">
   <a href="package.json"><img alt="Alpha" src="https://img.shields.io/badge/status-alpha-5269ba"></a>
-  <a href="package.json"><img alt="目标版本 DeepSeek Harness 0.3.0-rc.5" src="https://img.shields.io/badge/DSH-0.3.0--rc.5-236592"></a>
+  <a href="package.json"><img alt="目标版本 DeepSeek Harness 0.3.0-rc.5 和 0.4.0-rc.2" src="https://img.shields.io/badge/DSH-0.3.0--rc.5%20%7C%200.4.0--rc.2-236592"></a>
   <a href="LICENSE"><img alt="MIT 许可证" src="https://img.shields.io/badge/license-MIT-238576"></a>
 </p>
 <p align="center"><a href="README.md">English</a> · <a href="#快速开始">快速开始</a> · <a href="#配置">配置</a> · <a href="#隐私与留存">隐私与留存</a> · <a href="docs/psh-integration.zh-CN.md">双设备指南</a> · <a href="#开发与贡献">开发与贡献</a></p>
@@ -27,7 +27,7 @@ description: 撰写项目周报时使用。
 
 ## 快速开始
 
-当前为 Alpha 版，从本地源码目录安装。目标版本为 **DSH `0.3.0-rc.5`**，请准备 Git、Node.js 22+ 和 npm。检查提示和配置说明目前使用中文。
+当前为 Alpha 版，从本地源码目录安装。目标版本为 **DSH `0.3.0-rc.5` 和 `0.4.0-rc.2`**，请准备 Git、Node.js 22+ 和 npm。检查提示和配置说明目前使用中文。
 
 ```sh
 git clone https://github.com/leonlee233/PolarMemory.git
