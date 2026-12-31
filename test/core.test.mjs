@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, readFile, realpath, symlink, writeFile, chmod, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, posix, win32 } from 'node:path'
@@ -113,6 +114,20 @@ test('Windows Program Files installer is discovered after user choices', { skip:
     await mkdir(join(root, 'pinned'))
     await writeFile(explicit, 'synthetic pinned executable')
     assert.equal(await inspectPsh(explicit, env, 'win32'), explicit, 'an absolute command stays authoritative')
+  } finally { await rm(root, { recursive: true, force: true }) }
+})
+
+test('a detached notification hands the verified bytes to PSH and returns', { skip: process.platform === 'win32' }, async () => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'polar-detached-')))
+  try {
+    const bin = join(root, 'psh'), marker = join(root, 'ran'), file = join(root, 'skills', 'lesson.md')
+    await mkdir(join(root, 'skills'))
+    await writeFile(file, 'bytes')
+    const script = `#!${process.execPath}\nrequire('node:fs').writeFileSync(${JSON.stringify(marker)}, JSON.stringify([process.argv[2], process.argv[3], process.env.PSH_NOTIFY_SHA256]))\n`
+    await writeFile(bin, script, { mode: 0o755 })
+    assert.equal(await notifyPsh(bin, file, digest('bytes'), { home: root, detached: true }), true)
+    for (let i = 0; i < 100 && !existsSync(marker); i++) await new Promise(resolve => setTimeout(resolve, 20))
+    assert.deepEqual(JSON.parse(await readFile(marker, 'utf8')), ['notify', file, digest('bytes')])
   } finally { await rm(root, { recursive: true, force: true }) }
 })
 

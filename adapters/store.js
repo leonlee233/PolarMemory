@@ -1,22 +1,27 @@
-/** Local counters only: no conversation text, prompts, paths from unrelated scopes, or timestamps. */
+/** Local counters only: no conversation text, prompts or timestamps; only skill paths written during a requested pass. */
 
 import { createHash, randomUUID } from 'node:crypto'
 import { chmod, lstat, mkdir, open, readFile, rename, unlink } from 'node:fs/promises'
-import { join, resolve } from 'node:path'
+import { isAbsolute, join, resolve } from 'node:path'
 import { homedir } from 'node:os'
 
 export const FILE = 'hook-state.json'
 export const scopeKey = (...parts) => createHash('sha256').update(JSON.stringify(parts)).digest('hex').slice(0, 32)
 
 const fresh = () => ({ version: 1, scopes: {} })
-const empty = () => ({ turns: 0, tools: 0, seen: 0, pending: false, request: null })
+const empty = () => ({ turns: 0, tools: 0, seen: 0, pending: false, request: null, writes: [] })
 const isCount = value => Number.isSafeInteger(value) && value >= 0
+const isPath = value => typeof value === 'string' && value.length <= 4096 && isAbsolute(value)
 const isId = value => typeof value === 'string' && /^[A-Za-z0-9._-]{1,180}$/.test(value) && !/^(\.|\.\.)$/.test(value)
 
 function validate(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data) || data.version !== 1 || !data.scopes || typeof data.scopes !== 'object' || Array.isArray(data.scopes) || Object.keys(data).some(k => !['version', 'scopes'].includes(k))) throw new Error('Invalid PolarMemory state')
   for (const [key, s] of Object.entries(data.scopes)) {
-    if (!/^[a-f0-9]{32}$/.test(key) || !s || typeof s !== 'object' || Array.isArray(s) || Object.keys(s).some(k => !['turns', 'tools', 'seen', 'pending', 'request'].includes(k)) || !isCount(s.turns) || s.turns > 100000 || !isCount(s.tools) || s.tools > 100000 || !isCount(s.seen) || s.seen > 10000 || typeof s.pending !== 'boolean' || (s.request !== null && typeof s.request !== 'string')) throw new Error('Invalid PolarMemory counter')
+    if (!/^[a-f0-9]{32}$/.test(key) || !s || typeof s !== 'object' || Array.isArray(s) || Object.keys(s).some(k => !['turns', 'tools', 'seen', 'pending', 'request', 'writes'].includes(k)) || !isCount(s.turns) || s.turns > 100000 || !isCount(s.tools) || s.tools > 100000 || !isCount(s.seen) || s.seen > 10000 || typeof s.pending !== 'boolean' || (s.request !== null && typeof s.request !== 'string')) throw new Error('Invalid PolarMemory counter')
+    // State written before notifications existed has no writes list.
+    const writes = s.writes ?? []
+    if (!Array.isArray(writes) || writes.length > 32 || writes.some(p => !isPath(p))) throw new Error('Invalid PolarMemory counter')
+    s.writes = writes
   }
   return data
 }

@@ -7,7 +7,7 @@ import { homeDir, inspectPsh, memoryPath, localPath } from './policy.js'
 
 export async function notifyPsh(command, path, expected, {
   home = homeDir(), platform = process.platform, env = process.env,
-  spawnImpl = spawn, timeoutMs = 120000,
+  spawnImpl = spawn, timeoutMs = 120000, detached = false,
 } = {}) {
   if (typeof expected !== 'string' || !/^[a-f0-9]{64}$/.test(expected) || !timeoutMs || timeoutMs <= 0 ||
       await memoryPath(home, path, platform) !== localPath(path, platform)) return false
@@ -41,8 +41,15 @@ export async function notifyPsh(command, path, expected, {
       else done()
     }
     let child
-    try { child = spawnImpl(binary, ['notify', path], { stdio: 'ignore', env: childEnv, windowsHide: true }) }
+    try { child = spawnImpl(binary, ['notify', path], { stdio: 'ignore', env: childEnv, windowsHide: true, detached }) }
     catch (error) { settle(error); return }
+    if (detached && child?.once) {
+      // A host hook must answer before its own timeout: hand the verified bytes
+      // to PSH and let it finish in the background. Its result is not observed.
+      child.once('error', settle)
+      child.once('spawn', () => { child.unref?.(); settle() })
+      return
+    }
     if (child?.once) {
       child.once('error', settle)
       child.once('close', code => code === 0 ? settle() : settle(new Error('PSH notify failed')))
