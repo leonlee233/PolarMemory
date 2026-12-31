@@ -107,6 +107,14 @@ npm run benchmark -- 10
 
 基准测试使用两个临时用户目录和本地 Git 仓库，不含模型推理、网络延迟或监听进程的轮询等待时间。
 
+默认开发依赖是 DSH `0.3.0-rc.5`。要用已安装的 DSH 0.4 运行时验证插件的行为测试，先复制源码的生产文件、`test/` 和 `scripts/` 到临时目录（不要复制 `node_modules`），再在该目录运行：
+
+```sh
+ELECTRON_RUN_AS_NODE=1 "$DSH_NODE_EXECUTABLE" scripts/test-installed-dsh.mjs "$PWD"
+```
+
+脚本需要 `DSH_INSTALL_DIR`，核对已安装的 DSH 0.4 SDK 与 Schemastery `3.21.0` 版本，把该 SDK 复制进临时的隔离插件目录后运行行为测试，不加载 profile，也不调用模型。脚本保留测试输出供检查。这不是已启动的 DSH 应用或真实 Hook 执行验收。
+
 [提交问题](https://github.com/leonlee233/PolarMemory/issues)时，请附上 DSH 版本、操作系统和可复现的虚构样例，不要粘贴真实摘录、私有技能或凭据。修改行为的 Pull Request 请附回归测试。
 
 [MIT 许可证](LICENSE) · [插件源码](index.js) · [插件配置](cordis.patch.yml)

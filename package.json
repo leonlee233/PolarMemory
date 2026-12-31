@@ -8,6 +8,7 @@
   "repository": "github:leonlee233/PolarMemory",
   "scripts": {
     "test": "node --test test/plugin.test.mjs test/core.test.mjs test/hooks.test.mjs test/manifests.test.mjs",
+    "test:installed-dsh": "node scripts/test-installed-dsh.mjs .",
     "benchmark": "node test/benchmark.mjs"
   },
   "exports": {

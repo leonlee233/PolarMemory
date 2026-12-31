@@ -112,6 +112,14 @@ npm run benchmark -- 10
 
 The benchmark uses two temporary homes and a local Git remote. It excludes inference, network latency and watcher polling time.
 
+The default test dependencies are DSH `0.3.0-rc.5`. To verify the plugin's behavior tests against an installed DSH 0.4 runtime, make a temporary copy containing the checkout's production files plus `test/` and `scripts/` (do not copy `node_modules`), then run from that directory:
+
+```sh
+ELECTRON_RUN_AS_NODE=1 "$DSH_NODE_EXECUTABLE" scripts/test-installed-dsh.mjs "$PWD"
+```
+
+The script requires `DSH_INSTALL_DIR`, validates the installed DSH 0.4 SDK and Schemastery `3.21.0`, duplicates that SDK into a private temporary plugin and runs the plugin behavior tests without a profile or model. It retains the test output for inspection. This is not a live DSH application or hook execution test.
+
 For a bug report, [open an issue](https://github.com/leonlee233/PolarMemory/issues) with your DSH version, OS and a minimal synthetic example. Omit real excerpts, private skills and credentials. For a behavior change, include a regression test in your pull request.
 
 [MIT license](LICENSE) · [Plugin source](index.js) · [Bundle configuration](cordis.patch.yml)
