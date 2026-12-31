@@ -151,7 +151,7 @@ test('fires after Nth completed turn since the last check', async () => {
   assert.equal(followups.length, 0, 'no check before the threshold')
 
   feed(events, emit, session, 2)
-  await sleep(20)
+  await until(() => followups.length >= 1)
   assert.equal(followups.length, 1, 'fires at turn 2')
   assert.equal(followups[0].source.kind, 'polar-memory')
 
@@ -165,7 +165,7 @@ test('fires after Nth completed turn since the last check', async () => {
   await sleep(20)
   assert.equal(followups.length, 1, 'only one completed turn since the check')
   feed(events, emit, session, 4)
-  await sleep(20)
+  await until(() => followups.length >= 2)
   assert.equal(followups.length, 2, 'two turns since the check fires again')
 })
 
@@ -179,7 +179,7 @@ test('also fires when accumulated tool calls since the last check reach the thre
   assert.equal(followups.length, 0, 'two tool calls are below the threshold')
 
   feed(events, emit, session, 2, { toolCalls: 1 })
-  await sleep(30)
+  await until(() => followups.length >= 1)
   assert.equal(followups.length, 1, 'the accumulated third call fires the check')
   assert.match(followups[0].source.summary, /累计工具调用 3 次/)
   const text = followups[0].content.map(block => block.text).join('')
@@ -193,7 +193,7 @@ test('also fires when accumulated tool calls since the last check reach the thre
   await sleep(20)
   assert.equal(followups.length, 1, 'counter restarted after the check turn')
   feed(events, emit, session, 4, { toolCalls: 2 })
-  await sleep(30)
+  await until(() => followups.length >= 2)
   assert.equal(followups.length, 2, 'three new tool calls fire the next check')
 })
 
@@ -203,7 +203,7 @@ test('a tool-triggered check does not immediately re-fire at the turn threshold'
   plugin.apply(ctx, { everyTurns: 2, toolCallThreshold: 1 })
 
   feed(events, emit, session, 1, { toolCalls: 1 })
-  await sleep(30)
+  await until(() => followups.length >= 1)
   assert.equal(followups.length, 1, 'tool threshold fires on the first turn')
 
   finishCheckTurn(events, emit, session, followups[0], { toolCalls: 5 })
@@ -214,7 +214,7 @@ test('a tool-triggered check does not immediately re-fire at the turn threshold'
   await sleep(20)
   assert.equal(followups.length, 1, 'one turn since the check is not enough')
   feed(events, emit, session, 3)
-  await sleep(20)
+  await until(() => followups.length >= 2)
   assert.equal(followups.length, 2, 'two turns since the check fire again')
 })
 
@@ -234,7 +234,7 @@ test('a still-pending check (not yet durable) suppresses duplicates', async () =
   plugin.apply(ctx, { everyTurns: 1 })
 
   feed(events, emit, session, 1)
-  await sleep(20)
+  await until(() => followups.length >= 1)
   assert.equal(followups.length, 1, 'fires at turn 1 with everyTurns=1')
 
   // Deliver a second turn-end signal before the queued check lands in the log;
@@ -259,7 +259,7 @@ test('writes a transcript artifact and points the prompt at it', async () => {
   const { ctx, session, followups, emit } = harness({ events, sessionId: 'session-artifact' })
   plugin.apply(ctx, { everyTurns: 1 })
   feed(events, emit, session, 1)
-  await sleep(30)
+  await until(() => followups.length >= 1)
   assert.equal(followups.length, 1)
   assert.equal(followups[0].source.form, 'notice')
   assert.match(followups[0].source.summary, /PolarMemory · 记忆检查开始/)
@@ -272,7 +272,8 @@ test('writes a transcript artifact and points the prompt at it', async () => {
   assert.match(transcript, /question 1/)
   assert.match(transcript, /answer 1/)
   const { stat } = await import('node:fs/promises')
-  assert.equal((await stat(artifact)).mode & 0o777, 0o600, 'transcript is owner-only')
+  // Windows does not represent POSIX owner-only mode bits.
+  if (process.platform !== 'win32') assert.equal((await stat(artifact)).mode & 0o777, 0o600, 'transcript is owner-only')
   assert.match(text, /第 1 轮/)
   assert.match(text, /每 1 轮/)
   assert.ok(text.includes(skills))

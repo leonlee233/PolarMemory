@@ -21,10 +21,10 @@ test('threshold validation, both triggers, and explicit checked prompt', () => {
 })
 
 test('clean user paths, home selection and Windows rejection without filesystem access', () => {
-  assert.equal(memoryPath('/u', '/u/skills/a.md'), '/u/skills/a.md')
-  assert.equal(memoryPath('/u', '/u/skills/a/SKILL.md'), '/u/skills/a/SKILL.md')
+  assert.equal(memoryPath('/u', '/u/skills/a.md', 'linux'), '/u/skills/a.md')
+  assert.equal(memoryPath('/u', '/u/skills/a/SKILL.md', 'linux'), '/u/skills/a/SKILL.md')
   for (const path of ['/u/skills/a.md/x', '/u/skills/../secret.md', '/u/skills/.bad.md', '/u/skills/' + 'a'.repeat(65) + '.md', 'skills/a.md']) {
-    assert.equal(memoryPath('/u', path), null)
+    assert.equal(memoryPath('/u', path, 'linux'), null)
   }
   assert.equal(memoryPath('C:\\Users\\Demo', 'C:\\Users\\Demo\\skills\\note.md', 'win32'), 'C:\\Users\\Demo\\skills\\note.md')
   assert.equal(memoryPath('C:\\Users\\Demo', 'C:\\Users\\Demo\\skills\\note.md\\x', 'win32'), null)
