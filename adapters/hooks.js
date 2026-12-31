@@ -25,6 +25,8 @@ const dispatch = event => {
 async function handle(event, host, { home, platform = process.platform, config = {} } = {}) {
   const badHost = hostOf(event, host)
   if (badHost) throw badHost
+  if (event && typeof event === 'object' && Object.hasOwn(event, 'stop_hook_active') && typeof event.stop_hook_active !== 'boolean') throw new Error('Invalid stop continuation marker')
+  if (event && typeof event === 'object' && Object.hasOwn(event, 'stopHookActive') && typeof event.stopHookActive !== 'boolean') throw new Error('Invalid stop continuation marker')
   const cfg = thresholds(config)
   if (!Number.isInteger(cfg.everyTurns) || cfg.everyTurns < 1 || cfg.everyTurns > 100 || !Number.isInteger(cfg.toolCallThreshold) || cfg.toolCallThreshold < 0 || cfg.toolCallThreshold > 10000) throw new Error('Invalid memory thresholds')
   if (!event || typeof event !== 'object' || Array.isArray(event) || !event.session_id && !event.sessionId) throw new Error('Missing hook session ID')
@@ -42,13 +44,12 @@ async function handle(event, host, { home, platform = process.platform, config =
     // a state-recording path was reused, not that a tool succeeded.
     const db = await loadState(stateHome, platform)
     let s = db.scopes[key]
-  const request = (event.turn_id ?? event.turnId) ? String(event.turn_id ?? event.turnId) : null
-  const triggeredPass = s?.pending && (event.stop_hook_active || event.stopHookActive) && (s.request === null || s.request === request)
+    const request = event.turn_id != null ? String(event.turn_id) : event.turnId != null ? String(event.turnId) : null
+    const triggeredPass = Boolean(s?.pending && (event.stop_hook_active || event.stopHookActive) && (s.request === null || s.request === request))
     if (kind === 'Prompt') {
       if (s?.pending) return null
-      s ??= (db.scopes[key] = empty())
-      db.scopes[key] = empty()
-      db.scopes[key].turns = s.turns + 1
+      if (!s) s = db.scopes[key] = empty()
+      s.turns += 1
       await saveState(stateHome, db)
       return null
     }
@@ -62,13 +63,8 @@ async function handle(event, host, { home, platform = process.platform, config =
       return null
     }
     if (kind === 'Lifecycle') {
-      if (event.hook_event_name === 'SessionEnd') {
-        // Do not erase an unresolved memory check solely because a client closed.
-        if (db.scopes[key] && !db.scopes[key].pending) delete db.scopes[key]
-      }
-      if (db.scopes[key] && !s?.pending && event.hook_event_name === 'SessionStart') delete db.scopes[key]
-      if (!db.scopes[key]) return null
-      await saveState(stateHome, db)
+      // Session start/end are boundary signals, not proof of execution.
+      // Retain counts until an explicit continuation close can clear them.
       return null
     }
     if (kind !== 'Stop') return null
@@ -80,6 +76,12 @@ async function handle(event, host, { home, platform = process.platform, config =
       return null
     }
     if (!s || !(s.turns > 0 || s.tools > 0) || (s.pending && s.request !== request)) return null
+    if (s.pending) {
+      // An unmatched Stop cannot open a second check or block forever.
+      s.pending = false
+      await saveState(stateHome, db)
+      return null
+    }
     const byTurns = s.turns >= cfg.everyTurns
     const byTools = cfg.toolCallThreshold > 0 && s.tools >= cfg.toolCallThreshold
     if (!byTurns && !byTools) {

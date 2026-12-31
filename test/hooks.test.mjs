@@ -18,10 +18,10 @@ test('both hosts count the same real user turns, skip continuations and independ
   const o = { ...opts(home), config: { everyTurns: 2 } }
   await handle(at('UserPromptSubmit', { prompt: 'synthetic first' }), 'codex', o)
   assert.equal(await handle(at('Stop'), 'codex', o), null)
-  await handle(at('UserPromptSubmit', { prompt: 'synthetic second' }), 'claude', o)
+  await handle(at('UserPromptSubmit', { prompt: 'synthetic second' }), 'codex', o)
   assert.equal(await handle(at('Stop'), 'claude', o), null)
-  await handle(at('UserPromptSubmit', { prompt: 'synthetic third' }), 'claude', o)
-  const stop = await handle(at('Stop'), 'claude', o)
+  await handle(at('UserPromptSubmit', { prompt: 'synthetic third' }), 'codex', o)
+  const stop = await handle(at('Stop'), 'codex', o)
   assert.equal(stop.decision, 'block')
   assert.match(stop.reason, /2 轮/)
   assert.match(stop.reason, /不要向用户长篇解释/)
@@ -91,4 +91,57 @@ test('unknown tools are counted without creating a file notification', async t =
   await handle(at('Stop'), 'codex', o); await handle(at('Stop', { stop_hook_active: true }), 'codex', o)
   assert.equal(await handle(at('SubagentStop', { agent_id: 'a' }), 'claude', o), null)
   assert.equal(await handle(at('UserPromptSubmit'), 'claude', { ...o, config: { everyTurns: 101 } }).catch(e => e.message), 'Invalid memory thresholds')
+})
+
+test('boundary events do not clear counters before a verified continuation', async t => {
+  const home = await mkdtemp(join(tmpdir(), 'polar-hooks-')); t.after(() => rm(home, { recursive: true, force: true }))
+  const o = { ...opts(home), config: { everyTurns: 1 } }
+  await handle(at('UserPromptSubmit'), 'claude', o); await handle(at('Stop'), 'claude', o)
+  assert.equal(await handle(at('SessionEnd'), 'claude', o), null)
+  assert.equal(await handle(at('Stop', { stop_hook_active: true }), 'claude', o), null)
+  await handle(at('SessionEnd'), 'claude', o)
+  assert.equal(await handle(at('Stop'), 'claude', o), null)
+  await handle(at('UserPromptSubmit'), 'claude', o)
+  assert.equal((await handle(at('SessionStart', { source: 'compact' }), 'claude', o)), null)
+  assert.equal((await handle(at('Stop'), 'claude', o)).decision, 'block')
+  assert.equal(await handle(at('Stop', { stop_hook_active: true }), 'claude', o), null)
+  await handle(at('SessionStart', { source: 'startup' }), 'claude', o)
+  await handle(at('SessionEnd'), 'claude', o)
+  assert.equal(await handle(at('Stop'), 'claude', o), null)
+})
+
+test('malformed Stop markers are refused before changing stored counters', async t => {
+  const home = await mkdtemp(join(tmpdir(), 'polar-hooks-')); t.after(() => rm(home, { recursive: true, force: true }))
+  const o = { ...opts(home), config: { everyTurns: 1 } }
+  await handle(at('UserPromptSubmit'), 'codex', o)
+  const before = await readFile(join(home, '.local/share/polar-memory/hook-state.json'), 'utf8')
+  for (const [event, host] of [['Stop', 'codex'], ['Stop', 'claude'], ['UnknownEvent', 'claude']]) {
+    await assert.rejects(handle(at(event, { stop_hook_active: 'true' }), host, o))
+    assert.equal(await readFile(join(home, '.local/share/polar-memory/hook-state.json'), 'utf8'), before)
+  }
+  assert.equal((await handle(at('Stop'), 'codex', o)).decision, 'block')
+})
+
+test('a late Stop after the memory pass and an interrupted independent prompt do not loop', async t => {
+  const home = await mkdtemp(join(tmpdir(), 'polar-hooks-')); t.after(() => rm(home, { recursive: true, force: true }))
+  const o = { ...opts(home), config: { everyTurns: 1 } }
+  await handle(at('UserPromptSubmit'), 'codex', o)
+  assert.equal((await handle(at('Stop'), 'codex', o)).decision, 'block')
+  assert.equal(await handle(at('UserPromptSubmit'), 'codex', o), null)
+  assert.equal(await handle(at('Stop'), 'codex', o), null)
+  await handle(at('Stop', { stop_hook_active: true }), 'codex', o)
+  await handle(at('UserPromptSubmit'), 'codex', o)
+  assert.equal((await handle(at('Stop'), 'codex', o)).decision, 'block')
+  const entry = fileURLToPath(new URL('../adapters/hooks.js', import.meta.url))
+  const call = (name, extra = {}) => spawnSync(process.execPath, [entry, 'codex'], {
+    input: JSON.stringify({ ...base, ...extra, hook_event_name: name }), encoding: 'utf8', env: { HOME: home, PATH: process.env.PATH },
+  })
+  assert.equal(call('Stop', { stop_hook_active: true }).stdout, '')
+  const after = JSON.parse(await readFile(join(home, '.local/share/polar-memory/hook-state.json'), 'utf8'))
+  assert.deepEqual(Object.values(after.scopes), [{ turns: 0, tools: 0, seen: 0, pending: false, request: null }])
+  for (let i = 0; i < 4; i++) {
+    call('UserPromptSubmit'); assert.equal(call('Stop').stdout, '')
+  }
+  call('UserPromptSubmit'); assert.equal(JSON.parse(call('Stop').stdout).decision, 'block')
+  assert.equal(call('Stop', { stop_hook_active: true }).stdout, '')
 })
