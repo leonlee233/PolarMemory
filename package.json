@@ -17,6 +17,7 @@
   },
   "files": [
     "README.md",
+    "README.zh-CN.md",
     "LICENSE",
     "index.js",
     "cordis.patch.yml",
@@ -25,6 +26,9 @@
     "docs/DETAIL.md",
     "docs/DETAIL.zh.md",
     "docs/preview.svg",
+    "docs/banner.svg",
+    "docs/psh-integration.md",
+    "docs/psh-integration.zh-CN.md",
     "icon.svg"
   ],
   "dsh": {

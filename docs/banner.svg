@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="336" viewBox="0 0 1440 336" role="img" aria-labelledby="title desc">
+  <title id="title">PolarMemory</title>
+  <desc id="desc">A golden star rests between two pages. Blue and violet lights drift over a glacial lake.</desc>
+  <defs>
+    <linearGradient id="night" x2="0" y2="1">
+      <stop stop-color="#07152f"/><stop offset="1" stop-color="#133263"/>
+    </linearGradient>
+    <radialGradient id="horizon" cx="82%" cy="73%" r="48%" gradientTransform="translate(0 -.73) scale(1 2)">
+      <stop stop-color="#ffe6bc"/><stop offset=".18" stop-color="#c3bbff"/><stop offset=".46" stop-color="#5a6ace"/><stop offset="1" stop-color="#162556" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="curtain" x1=".58" y1=".1" x2=".42" y2=".95">
+      <stop stop-color="#297dfd" stop-opacity="0"/><stop offset=".55" stop-color="#458dff" stop-opacity=".23"/><stop offset=".85" stop-color="#74dfff" stop-opacity=".57"/><stop offset="1" stop-color="#96faff" stop-opacity=".86"/>
+    </linearGradient>
+    <linearGradient id="fade">
+      <stop stop-color="#08172f"/><stop offset=".55" stop-color="#08172f"/><stop offset=".64" stop-color="#08172f" stop-opacity=".78"/><stop offset=".77" stop-color="#08172f" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="lake" x2="0" y2="1">
+      <stop stop-color="#699ae8"/><stop offset=".22" stop-color="#365eaa"/><stop offset="1" stop-color="#102548"/>
+    </linearGradient>
+    <linearGradient id="ice" x1=".35" y1="0" x2=".7" y2="1">
+      <stop stop-color="#e2fbff"/><stop offset=".45" stop-color="#90dbff"/><stop offset="1" stop-color="#6084ff"/>
+    </linearGradient>
+    <linearGradient id="gold" x2=".3" y2="1"><stop stop-color="#fff4bf"/><stop offset="1" stop-color="#ffac55"/></linearGradient>
+    <path id="spark" d="M0-9 1.5-1.6 8 0 1.5 1.6 0 9-1.5 1.6-8 0-1.5-1.6Z"/>
+    <path id="o" d="M33 2C13 2 0-12 0-31S13-64 33-64 66-50 66-31 53 2 33 2ZM33-11C44-11 50-19 50-31S44-51 33-51 16-43 16-31 22-11 33-11Z"/>
+    <path id="r" d="M0 0V-62H15V-51C19-59 26-64 40-64V-49C24-50 16-43 16-28V0Z"/>
+  </defs>
+  <path fill="url(#night)" d="M0 0h1440v336H0z"/>
+  <path fill="url(#horizon)" d="M0 0h1440v336H0z"/>
+  <!-- Three overlapping bands of polar light. -->
+  <g fill="url(#curtain)">
+    <path opacity=".52" d="M490 0H1440V74C1349 166 1271 125 1201 94 1017 10 902 241 490 234Z"/>
+    <path d="M542 0H1383C1211 136 1185-25 1021 67S820 214 542 182Z"/>
+    <path opacity=".62" d="M673 0H1252C1092 8 969 153 791 167 1171 75 1055-32 673 97Z"/>
+    <path opacity=".78" d="M1292 0H1440V21C1346 131 1273 109 1153 72 1268 89 1309 45 1292 0Z"/>
+  </g>
+  <path d="M1383 0C1211 136 1185-25 1021 67S820 214 542 182" fill="none" stroke="#a0f1ff" opacity=".66" stroke-width="1.7"/>
+  <g fill="#e3f7ff">
+    <use href="#spark" transform="translate(948 51) scale(.63)"/><use href="#spark" transform="translate(1329 109) scale(.5)"/>
+    <circle cx="906" cy="75" r="1.6"/><circle cx="1002" cy="27" r="1.6"/><circle cx="1062" cy="102" r="2"/><circle cx="1150" cy="47" r="1.6"/><circle cx="1244" cy="123" r="1.7"/><circle cx="1369" cy="57" r="1.65"/><circle cx="1416" cy="86" r="1.45"/><circle cx="1090" cy="148" r="1.4"/>
+  </g>
+  <use href="#spark" transform="translate(1178 135) scale(1.9)" fill="#fff2ca"/>
+  <!-- Snow, ridges and their reflections. -->
+  <path fill="#757cc7" d="M794 247 937 169 1031 208 1105 169 1160 216 1195 196 1225 210 1293 156 1440 210V253H794Z"/>
+  <path fill="#e3e4ff" d="m1064 191 41-22 35 30-31-17-8 3-4-4-15 12 7-11Z"/>
+  <path fill="#34478f" d="M762 144 889 169 922 139 944 153 998 101 1048 165 1075 174 1135 230 1184 249H762Z"/>
+  <path fill="#a6cfff" d="m927 171 71-70 50 64 27 9 34 32-69-31-21-27-10 1-23-23-6 17-23 6Z"/>
+  <path fill="#617fc7" d="m998 101 50 64 27 9 22 22-43-22-23-18 5 18-25-31Z"/>
+  <path fill="#203878" d="m998 101-17 51-45 50 23 2 51-25-29 34 95 33H806l-49-23 164-84 7 42Z"/>
+  <path fill="#243875" d="M1190 248 1247 220 1301 169 1323 173 1372 108 1440 156V252Z"/>
+  <path fill="#cadbff" d="m1247 220 54-51 22 4 49-65-23 67-8-8-4 19-27-7-19 22 4-15Z"/>
+  <path fill="#475eab" d="m1372 108-23 67 32-11-16 31 48-48Z"/>
+  <path fill="#112556" d="M777 185 920 218 954 205 1057 233 1162 249H777ZM1228 249 1356 208 1440 137V251Z"/>
+  <path fill="url(#lake)" d="M610 248h830v88H610Z"/>
+  <path fill="#ffe6d3" opacity=".9" d="m1034 248 274 0-110 3-160 0Zm73 8 148-1-69 4Zm40 8h68l-39 3Zm17 7h31l-20 2Z"/>
+  <path fill="#203776" d="m1440 248-184 5 56 4-65 7 91 1-39 9 141-2ZM790 248l337 3-107 9 56 5-286 16Z"/>
+  <path fill="#0e2249" d="m1440 215-122 25-51 7 173 4ZM1440 265l-72 10-29 11-138 16 89 3-168 31h318ZM726 259l295 16 52 12-135 2 165 20-71 27H726Z"/>
+  <path fill="#96caff" opacity=".55" d="m1013 273 139 2-51 2Zm163 10 95-1-72 3Zm-126 15 124-2-44 4Z"/>
+  <path fill="url(#fade)" d="M0 0h1440v336H0z"/>
+  <!-- A star between the pages of an open notebook. -->
+  <g transform="translate(146 165)">
+    <path fill="#567eea" d="M-78-19-64-13V41L0 70 64 41V-13L78-19V51L0 85-78 51Z"/>
+    <path fill="url(#ice)" d="M-55-39-31-29-46-23-12-10-5 9V54L-55 32ZM55-39 31-29 46-23 12-10 5 9V54L55 32Z"/>
+    <path fill="url(#gold)" d="M0-82 11-35 43-24 11-14 0 20-11-14-43-24-11-35Z"/>
+    <path fill="#fff8e2" d="M0-82V-24L-11-35ZM0-24H43L11-14Z"/>
+  </g>
+  <!-- Shared Polar lettering, outlined so rendering does not need installed fonts. -->
+  <g transform="translate(256 201) scale(.84)" fill="#f5faff" fill-rule="evenodd">
+    <path d="M0 0V-84H34C54-84 66-73 66-55S54-26 34-26H16V0ZM16-70V-40H33C44-40 50-46 50-55S44-70 33-70Z"/>
+    <use href="#o" x="70"/>
+    <path d="M146-88H161V0H146Z"/>
+    <path d="M202-64C221-64 231-55 231-38V0H217V-8C212-1 205 2 195 2 180 2 171-6 171-18 171-30 180-37 197-38L216-39V-40C216-48 211-52 201-52 194-52 187-49 181-45L175-56C182-61 191-64 202-64ZM216-29 200-28C190-27 186-24 186-19S190-10 198-10C209-10 216-16 216-25Z"/>
+    <use href="#r" x="244"/>
+    <g fill="#91dfff">
+      <path d="M297 0V-84H317L342-29 367-84H387V0H371V-57L349-9H335L313-57V0Z"/>
+      <path d="M459-26H414C415-16 422-11 432-11 439-11 445-13 450-18L458-8C451-1 442 2 431 2 411 2 398-11 398-31S411-64 429-64C448-64 459-51 459-32ZM414-37H444C443-46 438-52 429-52S415-46 414-37Z"/>
+      <path d="M469 0V-62H484V-54C489-61 496-64 505-64 514-64 521-60 525-53 530-60 538-64 548-64 563-64 571-54 571-38V0H555V-35C555-45 551-50 543-50 535-50 529-44 529-33V0H513V-35C513-45 509-50 501-50 492-50 485-44 485-33V0Z"/>
+      <use href="#o" x="580"/><use href="#r" x="656"/>
+      <path d="M698-62H715L732-18 748-62H765L738 5C733 19 726 26 713 26 708 26 703 25 699 23L703 11C706 12 709 13 712 13 718 13 721 10 724 2L725 0Z"/>
+    </g>
+  </g>
+</svg>
