@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /** PolarMemory hooks: a single library per event, with host-specific input names. */
-import { readFile } from 'node:fs/promises'
+import { lstat, readFile, readdir } from 'node:fs/promises'
 import { isAbsolute, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { homedir } from 'node:os'
@@ -9,22 +9,36 @@ import { notifyPsh } from '../core/psh.js'
 import { scopeKey, loadState, saveState, locked, empty } from './store.js'
 
 const MAX_INPUT = 2_000_000
-const WRITE_TOOLS = new Set(['write', 'edit', 'multiedit', 'notebookedit'])
 const thresholds = config => ({
   everyTurns: config.everyTurns ?? 5,
   toolCallThreshold: config.toolCallThreshold ?? 20,
 })
 const log = (message, error) => process.stderr.write(`PolarMemory: ${message}${error ? `; check hook setup or retry later` : ''}\n`)
 const hostOf = (input, host) => !host || !['codex', 'claude'].includes(host) ? new Error('Use codex or claude adapter') : null
-/** Only a successful write-tool path the host reports, resolved under this host's skills root. */
-const writtenSkill = (event, root, platform) => {
-  const name = typeof event.tool_name === 'string' ? event.tool_name.toLowerCase() : ''
-  const path = event.tool_input?.file_path ?? event.tool_input?.filePath
-  return WRITE_TOOLS.has(name) && typeof path === 'string' ? memoryPath(root, path, platform) : null
+/**
+ * Hash every memory-eligible skill file under this host's skills root. Hosts
+ * report writes differently (Codex only has a shell tool), so the files
+ * themselves are the evidence: compare one snapshot before and after a pass.
+ */
+async function snapshot(root, platform) {
+  const dir = join(root, 'skills')
+  const found = {}
+  let names
+  try { names = await readdir(dir) } catch { return found }
+  for (const name of names.sort()) {
+    if (Object.keys(found).length >= 64) break
+    const path = memoryPath(root, join(dir, name, name.endsWith('.md') ? '' : 'SKILL.md'), platform)
+    if (!path) continue
+    try {
+      if (!(await lstat(path)).isFile()) continue
+      found[path] = digest(await readFile(path))
+    } catch { /* unreadable or removed meanwhile: not evidence */ }
+  }
+  return found
 }
 /** PSH re-reads the file and pins these bytes; a later edit makes it refuse. */
-async function notifyWritten(notify, command, path, options) {
-  try { await notify(command, path, digest(await readFile(path)), { ...options, detached: true }) }
+async function notifyWritten(notify, command, path, expected, options) {
+  try { await notify(command, path, expected, { ...options, detached: true }) }
   catch (error) { log('PSH notification failed', error) }
 }
 const dispatch = event => {
@@ -73,8 +87,6 @@ async function handle(event, host, { home, platform = process.platform, config =
       // Only count completed tool events belonging to a window opened by a real prompt.
       if (s && !event.is_error && !event.isError && !event.tool_response?.isError && !event.tool_result?.is_error) {
         if (s.seen < 10000) { s.seen += 1; s.tools += 1 }
-        const written = s.pending ? writtenSkill(event, root, platform) : null
-        if (written && !s.writes.includes(written) && s.writes.length < 32) s.writes.push(written)
         db.scopes[key] = s
         await saveState(stateHome, db)
       }
@@ -89,17 +101,18 @@ async function handle(event, host, { home, platform = process.platform, config =
     if (triggeredPass) {
       if (!s?.pending) return null
       // A confirmed same-turn continuation closes the requested window.
-      const writes = notifyEnabled ? s.writes : []
+      const changed = notifyEnabled
+        ? Object.entries(await snapshot(root, platform)).filter(([path, hash]) => s.before[path] !== hash)
+        : []
       db.scopes[key] = empty()
       await saveState(stateHome, db)
-      for (const path of writes) await notifyWritten(notify, config.pshCommand ?? 'psh', path, { home: root, platform, env })
+      for (const [path, expected] of changed) await notifyWritten(notify, config.pshCommand ?? 'psh', path, expected, { home: root, platform, env })
       return null
     }
     if (!s || !(s.turns > 0 || s.tools > 0) || (s.pending && s.request !== request)) return null
     if (s.pending) {
       // An unmatched Stop cannot open a second check or block forever.
       s.pending = false
-      s.writes = []
       await saveState(stateHome, db)
       return null
     }
@@ -120,6 +133,7 @@ async function handle(event, host, { home, platform = process.platform, config =
     s.pending = true
     s.request = request
     s.seen = 1 // Reserve one observation for the requested pass. Actual echoed stops don't increment.
+    if (notifyEnabled) s.before = await snapshot(root, platform)
     await saveState(stateHome, db)
     return { decision: 'block', reason: text }
   }, platform)

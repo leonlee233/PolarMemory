@@ -141,7 +141,7 @@ test('a late Stop after the memory pass and an interrupted independent prompt do
   })
   assert.equal(call('Stop', { stop_hook_active: true }).stdout, '')
   const after = JSON.parse(await readFile(join(home, '.local/share/polar-memory/hook-state.json'), 'utf8'))
-  assert.deepEqual(Object.values(after.scopes), [{ turns: 0, tools: 0, seen: 0, pending: false, request: null, writes: [] }])
+  assert.deepEqual(Object.values(after.scopes), [{ turns: 0, tools: 0, seen: 0, pending: false, request: null, before: {} }])
   for (let i = 0; i < 4; i++) {
     call('UserPromptSubmit'); assert.equal(call('Stop').stdout, '')
   }
@@ -149,28 +149,29 @@ test('a late Stop after the memory pass and an interrupted independent prompt do
   assert.equal(call('Stop', { stop_hook_active: true }).stdout, '')
 })
 
-test('a confirmed pass notifies PSH once per host-reported skill write, and only when enabled', async t => {
+test('a confirmed pass notifies PSH once per skill file that changed during it, and only when enabled', async t => {
   const home = await realpath(await mkdtemp(join(tmpdir(), 'polar-hooks-')))
   t.after(() => rm(home, { recursive: true, force: true }))
   const calls = []
   const notify = async (...args) => { calls.push(args) }
-  const file = join(home, '.agents', 'skills', 'lesson.md')
-  await mkdir(join(home, '.agents', 'skills'), { recursive: true })
+  const skills = join(home, '.agents', 'skills')
+  const file = join(skills, 'lesson.md')
+  await mkdir(skills, { recursive: true })
   await writeFile(file, 'first')
   const o = { home, platform: process.platform, config: { everyTurns: 1, notifyPsh: true, pshCommand: '/trusted/psh' }, notify }
   await handle(at('UserPromptSubmit'), 'codex', o)
   assert.equal((await handle(at('Stop'), 'codex', o)).decision, 'block')
-  // Reads, shell commands, paths outside the skills root and failed writes are not evidence.
-  await handle(at('PostToolUse', { tool_name: 'Read', tool_input: { file_path: file } }), 'codex', o)
-  await handle(at('PostToolUse', { tool_name: 'Bash', tool_input: { command: 'echo synthetic' } }), 'codex', o)
-  await handle(at('PostToolUse', { tool_name: 'Write', tool_input: { file_path: join(home, 'outside.md') } }), 'codex', o)
-  await handle(at('PostToolUse', { tool_name: 'Edit', tool_input: { file_path: file }, tool_response: { isError: true } }), 'codex', o)
   assert.deepEqual(calls, [], 'nothing is notified before the pass is confirmed')
+  // Whatever tool wrote them: only eligible skill files under the skills root count.
+  await writeFile(join(home, 'outside.md'), 'not a skill')
+  await writeFile(join(skills, 'notes.txt'), 'not a memory skill')
   await writeFile(file, 'second')
-  await handle(at('PostToolUse', { tool_name: 'Edit', tool_input: { file_path: file } }), 'codex', o)
+  await writeFile(join(skills, 'fresh.md'), 'new')
   await handle(at('Stop', { stop_hook_active: true }), 'codex', o)
-  assert.equal(calls.length, 1)
-  assert.deepEqual(calls[0].slice(0, 3), ['/trusted/psh', file, digest('second')])
+  assert.deepEqual(calls.map(c => c.slice(0, 3)).sort(), [
+    ['/trusted/psh', file, digest('second')],
+    ['/trusted/psh', join(skills, 'fresh.md'), digest('new')],
+  ].sort())
   assert.equal(calls[0][3].detached, true)
   assert.equal(calls[0][3].home, join(home, '.agents'))
   // Default configuration never notifies.
@@ -180,7 +181,7 @@ test('a confirmed pass notifies PSH once per host-reported skill write, and only
   const off = { home, platform: process.platform, config: { everyTurns: 1 }, notify }
   await handle(at('UserPromptSubmit', { cwd: '/tmp/other' }), 'claude', off)
   assert.equal((await handle(at('Stop', { cwd: '/tmp/other' }), 'claude', off)).decision, 'block')
-  await handle(at('PostToolUse', { cwd: '/tmp/other', tool_name: 'Write', tool_input: { file_path: other } }), 'claude', off)
+  await writeFile(other, 'second')
   await handle(at('Stop', { cwd: '/tmp/other', stop_hook_active: true }), 'claude', off)
-  assert.equal(calls.length, 1)
+  assert.equal(calls.length, 2)
 })

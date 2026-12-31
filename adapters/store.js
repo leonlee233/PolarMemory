@@ -1,4 +1,4 @@
-/** Local counters only: no conversation text, prompts or timestamps; only skill paths written during a requested pass. */
+/** Local counters only: no conversation text, prompts or timestamps; only skill paths and hashes of one requested pass. */
 
 import { createHash, randomUUID } from 'node:crypto'
 import { chmod, lstat, mkdir, open, readFile, rename, unlink } from 'node:fs/promises'
@@ -9,7 +9,7 @@ export const FILE = 'hook-state.json'
 export const scopeKey = (...parts) => createHash('sha256').update(JSON.stringify(parts)).digest('hex').slice(0, 32)
 
 const fresh = () => ({ version: 1, scopes: {} })
-const empty = () => ({ turns: 0, tools: 0, seen: 0, pending: false, request: null, writes: [] })
+const empty = () => ({ turns: 0, tools: 0, seen: 0, pending: false, request: null, before: {} })
 const isCount = value => Number.isSafeInteger(value) && value >= 0
 const isPath = value => typeof value === 'string' && value.length <= 4096 && isAbsolute(value)
 const isId = value => typeof value === 'string' && /^[A-Za-z0-9._-]{1,180}$/.test(value) && !/^(\.|\.\.)$/.test(value)
@@ -17,11 +17,11 @@ const isId = value => typeof value === 'string' && /^[A-Za-z0-9._-]{1,180}$/.tes
 function validate(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data) || data.version !== 1 || !data.scopes || typeof data.scopes !== 'object' || Array.isArray(data.scopes) || Object.keys(data).some(k => !['version', 'scopes'].includes(k))) throw new Error('Invalid PolarMemory state')
   for (const [key, s] of Object.entries(data.scopes)) {
-    if (!/^[a-f0-9]{32}$/.test(key) || !s || typeof s !== 'object' || Array.isArray(s) || Object.keys(s).some(k => !['turns', 'tools', 'seen', 'pending', 'request', 'writes'].includes(k)) || !isCount(s.turns) || s.turns > 100000 || !isCount(s.tools) || s.tools > 100000 || !isCount(s.seen) || s.seen > 10000 || typeof s.pending !== 'boolean' || (s.request !== null && typeof s.request !== 'string')) throw new Error('Invalid PolarMemory counter')
-    // State written before notifications existed has no writes list.
-    const writes = s.writes ?? []
-    if (!Array.isArray(writes) || writes.length > 32 || writes.some(p => !isPath(p))) throw new Error('Invalid PolarMemory counter')
-    s.writes = writes
+    if (!/^[a-f0-9]{32}$/.test(key) || !s || typeof s !== 'object' || Array.isArray(s) || Object.keys(s).some(k => !['turns', 'tools', 'seen', 'pending', 'request', 'before'].includes(k)) || !isCount(s.turns) || s.turns > 100000 || !isCount(s.tools) || s.tools > 100000 || !isCount(s.seen) || s.seen > 10000 || typeof s.pending !== 'boolean' || (s.request !== null && typeof s.request !== 'string')) throw new Error('Invalid PolarMemory counter')
+    // State written before notifications existed has no snapshot.
+    const before = s.before ?? {}
+    if (!before || typeof before !== 'object' || Array.isArray(before) || Object.keys(before).length > 64 || Object.entries(before).some(([p, hash]) => !isPath(p) || !/^[a-f0-9]{64}$/.test(hash))) throw new Error('Invalid PolarMemory counter')
+    s.before = before
   }
   return data
 }
