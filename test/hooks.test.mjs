@@ -157,7 +157,7 @@ test('a confirmed pass notifies PSH once per host-reported skill write, and only
   const file = join(home, '.agents', 'skills', 'lesson.md')
   await mkdir(join(home, '.agents', 'skills'), { recursive: true })
   await writeFile(file, 'first')
-  const o = { home, platform: 'linux', config: { everyTurns: 1, notifyPsh: true, pshCommand: '/trusted/psh' }, notify }
+  const o = { home, platform: process.platform, config: { everyTurns: 1, notifyPsh: true, pshCommand: '/trusted/psh' }, notify }
   await handle(at('UserPromptSubmit'), 'codex', o)
   assert.equal((await handle(at('Stop'), 'codex', o)).decision, 'block')
   // Reads, shell commands, paths outside the skills root and failed writes are not evidence.
@@ -174,10 +174,13 @@ test('a confirmed pass notifies PSH once per host-reported skill write, and only
   assert.equal(calls[0][3].detached, true)
   assert.equal(calls[0][3].home, join(home, '.agents'))
   // Default configuration never notifies.
-  const off = { home, platform: 'linux', config: { everyTurns: 1 }, notify }
+  const other = join(home, '.claude', 'skills', 'lesson.md')
+  await mkdir(join(home, '.claude', 'skills'), { recursive: true })
+  await writeFile(other, 'first')
+  const off = { home, platform: process.platform, config: { everyTurns: 1 }, notify }
   await handle(at('UserPromptSubmit', { cwd: '/tmp/other' }), 'claude', off)
   assert.equal((await handle(at('Stop', { cwd: '/tmp/other' }), 'claude', off)).decision, 'block')
-  await handle(at('PostToolUse', { cwd: '/tmp/other', tool_name: 'Write', tool_input: { file_path: file } }), 'claude', off)
+  await handle(at('PostToolUse', { cwd: '/tmp/other', tool_name: 'Write', tool_input: { file_path: other } }), 'claude', off)
   await handle(at('Stop', { cwd: '/tmp/other', stop_hook_active: true }), 'claude', off)
   assert.equal(calls.length, 1)
 })
