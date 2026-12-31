@@ -33,7 +33,8 @@ This is an implementation checklist, not a claim of production availability. **D
 - [x] Check local Codex catalog installation and discovery in disposable profiles (0.166.0 on macOS; 0.180.0 with a synthetic local marketplace on AMD). Native hooks were not trusted or run in those clients.
 - [x] Check deliberate marketplace cache replacement for a new synthetic manifest version, and separate installed-cache readback from source edits, without running a model or installing in the user profile.
 - [ ] Confirm real memory-plugin update and permission lifecycle after hook approval; local catalog registration alone is not an end-user upgrade guarantee.
-- [ ] Test safe PSH discovery with explicit overrides and user-managed install locations. Do not silently switch a working watcher's executable or trust arbitrary project-local executables.
+- [x] Discover bare-name PSH from user-managed bin directories, known macOS/Linux locations, `PSH_TRUSTED_DIRS`, and native package locations (`/usr/bin`; `PolarSkillsHub` under Windows Program Files), with explicit absolute commands authoritative and installer locations last. Tests cover precedence and Windows installer layouts without executing the resolved command; [three-OS CI](https://github.com/leonlee233/PolarMemory/actions/runs/52918539751) passes.
+- [ ] Validate notification against actual signed installers on clean systems, and confirm a working watcher keeps its executable when a second installation appears.
 - [ ] Validate macOS/Windows signing and installers with publisher identities, then promote a verified draft with explicit approval. Homebrew/WinGet require their own submissions.
 - [ ] Validate Claude Code native hook/plugin loading and the shared policy on a supported host. Wrapper/configuration syntax and simulated events are not native execution proof.
 
